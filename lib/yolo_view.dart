@@ -533,26 +533,4 @@ class _YOLOViewState extends State<YOLOView> {
         return null;
     }
   }
-
-  // Public methods for external control
-  Future<void> setConfidenceThreshold(double threshold) =>
-      _effectiveController.setConfidenceThreshold(threshold);
-  Future<void> setIoUThreshold(double threshold) =>
-      _effectiveController.setIoUThreshold(threshold);
-  Future<void> setNumItemsThreshold(int numItems) =>
-      _effectiveController.setNumItemsThreshold(numItems);
-  Future<void> setThresholds({
-    double? confidenceThreshold,
-    double? iouThreshold,
-    int? numItemsThreshold,
-  }) => _effectiveController.setThresholds(
-    confidenceThreshold: confidenceThreshold,
-    iouThreshold: iouThreshold,
-    numItemsThreshold: numItemsThreshold,
-  );
-  Future<void> switchCamera() => _effectiveController.switchCamera();
-  Future<void> setZoomLevel(double zoomLevel) =>
-      _effectiveController.setZoomLevel(zoomLevel);
-  Future<void> setShowOverlays(bool visible) =>
-      _effectiveController.setShowOverlays(visible);
 }

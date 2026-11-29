@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ultralytics_yolo/widgets/camera_toolbar.dart';
+import 'package:ultralytics_yolo/widgets/focus_reticle.dart';
 import 'package:ultralytics_yolo/widgets/lens_picker.dart';
 import 'package:ultralytics_yolo/widgets/yolo_controller.dart';
 import 'package:ultralytics_yolo/widgets/yolo_showcase.dart';
@@ -183,6 +184,150 @@ void main() {
         ]),
       );
     }, createHttpClient: (_) => _ConnectingHttpClient());
+  });
+
+  testWidgets('custom models, QR import, gestures, and model errors', (
+    tester,
+  ) async {
+    YOLOTestHelpers.setupMockChannel();
+    final documents = Directory.systemTemp.createTempSync('yolo_showcase');
+    addTearDown(() => documents.deleteSync(recursive: true));
+    File('${documents.path}/custom.tflite').writeAsBytesSync([0]);
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProvider, (_) async => documents.path);
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProvider, null);
+    });
+    SharedPreferences.setMockInitialValues({
+      'ultralytics_yolo.installed_models': '[{"id":"custom-1","name":"My Model","task":"detect","filename":"custom.tflite"}]',
+    });
+    await tester.binding.setSurfaceSize(const Size(390, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final calls = <MethodCall>[];
+    var scan = Completer<String?>();
+    const channel = MethodChannel('showcase_custom_test');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          switch (call.method) {
+            case 'scanQRCode':
+              return scan.future;
+            case 'cancelQRCodeScan':
+              if (!scan.isCompleted) scan.complete(null);
+            case 'inspectModel':
+              return {
+                'path': call.arguments['modelPath'],
+                'task': 'detect',
+                'labels': ['person'],
+              };
+            case 'getAvailableLenses':
+              return [
+                {'zoomFactor': 1, 'label': 'Wide'},
+              ];
+          }
+          return true;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    final imported = <String>[];
+    final controller = YOLOViewController()..init(channel, 1);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: YOLOShowcase(
+          controller: controller,
+          onImportModel: (code) async => imported.add(code),
+        ),
+      ),
+    );
+    await tester.pump();
+    YOLOView view() => tester.widget<YOLOView>(find.byType(YOLOView));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    view().onModelLoad?.call('yolo26n', YOLOTask.detect);
+    await tester.pump();
+
+    // Native focus events and taps place the focus reticle; pinches zoom.
+    Offset? reticle() =>
+        tester.widget<FocusReticle>(find.byType(FocusReticle)).position;
+    controller.onNativeEvent({'type': 'focus', 'x': 0.5, 'y': 0.25});
+    await tester.pump();
+    await tester.pump();
+    expect(reticle(), const Offset(195, 195));
+    await tester.tapAt(const Offset(100, 300));
+    await tester.pump();
+    expect(reticle(), const Offset(100, 300));
+    final first = await tester.startGesture(const Offset(150, 300));
+    final second = await tester.startGesture(const Offset(240, 300));
+    await first.moveTo(const Offset(100, 300));
+    await second.moveTo(const Offset(290, 300));
+    await first.up();
+    await second.up();
+    await tester.pump();
+
+    // The Models sheet lists the installed model under Custom, with Scan QR.
+    await tester.tap(find.byTooltip('Models'));
+    await settle();
+    expect(find.text('Custom'), findsOneWidget);
+    expect(find.text('My Model'), findsOneWidget);
+    await tester.tap(find.text('Scan QR'));
+    await settle();
+    expect(find.text('Scan a model QR code'), findsOneWidget);
+
+    // The QR overlay lays out in landscape too, and Cancel ends the scan without importing.
+    await tester.binding.setSurfaceSize(const Size(900, 430));
+    await tester.pump();
+    expect(find.text('Scan a model QR code'), findsOneWidget);
+    await tester.tap(find.widgetWithText(CupertinoButton, 'Cancel'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Scan a model QR code'), findsNothing);
+    expect(imported, isEmpty);
+
+    // A scan from the toolbar hands the decoded code to the host.
+    await tester.binding.setSurfaceSize(const Size(390, 780));
+    scan = Completer<String?>();
+    await tester.tap(find.bySemanticsLabel('Scan QR'));
+    await tester.pump();
+    scan.complete('ultralytics://model/abc');
+    await tester.pump();
+    await tester.pump();
+    expect(imported, ['ultralytics://model/abc']);
+
+    // Selecting the custom model points YOLOView at it; a failed switch shows a readable error.
+    await tester.tap(find.byTooltip('Models'));
+    await settle();
+    await tester.tap(find.text('My Model'));
+    await settle();
+    expect(view().modelPath, '${documents.path}/custom.tflite');
+    expect(view().task, YOLOTask.detect);
+    expect(find.text('My Model'), findsOneWidget);
+    view().onModelError?.call(
+      const SocketException('Failed host lookup'),
+      '${documents.path}/custom.tflite',
+      YOLOTask.detect,
+    );
+    await tester.pump();
+    expect(find.textContaining('cannot resolve the release host'), findsOne);
+    expect(view().modelPath, '${documents.path}/custom.tflite');
+
+    expect(
+      calls.map((call) => call.method),
+      containsAll([
+        'tapToFocus',
+        'setZoomLevel',
+        'scanQRCode',
+        'cancelQRCodeScan',
+      ]),
+    );
   });
 
   testWidgets('lens picker handles empty, single, and segmented lens sets', (

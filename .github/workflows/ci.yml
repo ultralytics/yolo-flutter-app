@@ -44,12 +44,12 @@ jobs:
         run: flutter test --coverage
 
       - name: Test native depth colorizer
-        run: g++ -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o /tmp/depth-colorizer-test && /tmp/depth-colorizer-test
-
-      - name: Filter unit coverage scope
         run: |
-          awk '/^SF:/ { skip = ($0 ~ /^SF:lib\/(platform\/|yolo_view\.dart|widgets\/yolo_showcase\.dart)/) } !skip { print } /^end_of_record$/ { skip = 0 }' coverage/lcov.info > coverage/lcov.filtered.info
-          mv coverage/lcov.filtered.info coverage/lcov.info
+          g++ --coverage -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o coverage/depth-colorizer-test && coverage/depth-colorizer-test
+          gcov coverage/*.gcda && mv depth-colorizer.h.gcov coverage/ && rm ./*.gcov
+
+      - name: Analyze project source
+        run: dart analyze --fatal-infos
 
       - name: Dart publish dry-run
         run: dart pub publish --dry-run
@@ -60,7 +60,7 @@ jobs:
         with:
           use_oidc: true
           fail_ci_if_error: false
-          files: coverage/lcov.info
+          files: coverage/lcov.info,coverage/depth-colorizer.h.gcov
           disable_search: true
           plugins: noop
           name: flutter-codecov
@@ -105,9 +105,8 @@ jobs:
           target: default
           working-directory: example
           script: |
-            set -eux
             adb install -r -t build/app/outputs/flutter-apk/app-debug.apk
-            adb shell pm grant com.ultralytics.yolo android.permission.CAMERA || true
+            adb shell pm grant com.ultralytics.yolo android.permission.CAMERA
             adb shell am start -n com.ultralytics.yolo/.MainActivity
             sleep 10
             adb shell pidof com.ultralytics.yolo

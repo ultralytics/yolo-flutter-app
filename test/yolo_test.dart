@@ -16,16 +16,9 @@ import 'package:ultralytics_yolo/yolo_streaming_config.dart';
 import 'package:ultralytics_yolo/utils/map_converter.dart';
 import 'package:ultralytics_yolo/utils/error_handler.dart';
 import 'package:ultralytics_yolo/config/channel_config.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:flutter/services.dart';
 
 import 'utils/test_helpers.dart';
-
-class MockYOLOPlatform with MockPlatformInterfaceMixin implements YOLOPlatform {
-  @override
-  Future<void> setModel(int viewId, String modelPath, String task) =>
-      Future.value();
-}
 
 class BareYOLOPlatform extends YOLOPlatform {}
 
@@ -405,13 +398,6 @@ void main() {
         'modelPath': 'model.tflite',
         'task': 'detect',
       });
-    });
-
-    test('platform interface works correctly', () {
-      final mockPlatform = MockYOLOPlatform();
-
-      expect(mockPlatform, isNotNull);
-      expect(mockPlatform.setModel(1, 'model.tflite', 'detect'), completes);
     });
 
     test('base platform reports unimplemented operations', () {
