@@ -135,12 +135,12 @@ jobs:
         working-directory: example
         run: flutter pub get
 
-      # Boots in the background while the app builds; the smoke test waits for it to finish.
       - name: Boot iOS Simulator
         run: |
           UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/{print $2; exit}')
           echo "Booting simulator $UDID"
-          xcrun simctl boot "$UDID" > /dev/null 2>&1 &
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
           echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
 
       # Regression guard for pub.dev's CocoaPods consumers: the same sources must still compile through the podspec.
@@ -165,7 +165,6 @@ jobs:
         run: |
           set -eux
           APP_ID=com.ultralytics.yoloExample
-          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           xcrun simctl install "$SIMULATOR_UDID" build/ios/iphonesimulator/Runner.app
           xcrun simctl privacy "$SIMULATOR_UDID" grant camera "$APP_ID"
           xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" "$APP_ID"
