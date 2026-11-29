@@ -44,12 +44,12 @@ jobs:
         run: flutter test --coverage
 
       - name: Test native depth colorizer
-        run: g++ -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o /tmp/depth-colorizer-test && /tmp/depth-colorizer-test
-
-      - name: Filter unit coverage scope
         run: |
-          awk '/^SF:/ { skip = ($0 ~ /^SF:lib\/(platform\/|yolo_view\.dart|widgets\/yolo_showcase\.dart)/) } !skip { print } /^end_of_record$/ { skip = 0 }' coverage/lcov.info > coverage/lcov.filtered.info
-          mv coverage/lcov.filtered.info coverage/lcov.info
+          g++ --coverage -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o coverage/depth-colorizer-test && coverage/depth-colorizer-test
+          gcov coverage/*.gcda && mv depth-colorizer.h.gcov coverage/ && rm ./*.gcov
+
+      - name: Analyze project source
+        run: dart analyze --fatal-infos
 
       - name: Dart publish dry-run
         run: dart pub publish --dry-run
@@ -60,7 +60,7 @@ jobs:
         with:
           use_oidc: true
           fail_ci_if_error: false
-          files: coverage/lcov.info
+          files: coverage/lcov.info,coverage/depth-colorizer.h.gcov
           disable_search: true
           plugins: noop
           name: flutter-codecov
@@ -105,9 +105,8 @@ jobs:
           target: default
           working-directory: example
           script: |
-            set -eux
             adb install -r -t build/app/outputs/flutter-apk/app-debug.apk
-            adb shell pm grant com.ultralytics.yolo android.permission.CAMERA || true
+            adb shell pm grant com.ultralytics.yolo android.permission.CAMERA
             adb shell am start -n com.ultralytics.yolo/.MainActivity
             sleep 10
             adb shell pidof com.ultralytics.yolo
@@ -136,12 +135,12 @@ jobs:
         working-directory: example
         run: flutter pub get
 
+      # Boots in the background while the app builds; the smoke test waits for it to finish.
       - name: Boot iOS Simulator
         run: |
           UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/{print $2; exit}')
           echo "Booting simulator $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl boot "$UDID" > /dev/null 2>&1 &
           echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
 
       # Regression guard for pub.dev's CocoaPods consumers: the same sources must still compile through the podspec.
@@ -166,6 +165,7 @@ jobs:
         run: |
           set -eux
           APP_ID=com.ultralytics.yoloExample
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
           xcrun simctl install "$SIMULATOR_UDID" build/ios/iphonesimulator/Runner.app
           xcrun simctl privacy "$SIMULATOR_UDID" grant camera "$APP_ID"
           xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" "$APP_ID"
