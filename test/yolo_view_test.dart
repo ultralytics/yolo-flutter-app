@@ -457,14 +457,15 @@ void main() {
           ],
           'fps': 30.0,
           'processingTimeMs': 12.0,
-          'preprocessTimeMs': 3.0,
-          'inferenceTimeMs': 7.0,
-          'postprocessTimeMs': 2.0,
+          'preMs': 3.0,
+          'inferenceMs': 7.0,
+          'postMs': 2.0,
         });
         await tester.pump();
 
         expect(results.single.className, 'person');
         expect(metrics.single.fps, 30.0);
+        expect(metrics.single.inferenceMs, 7.0);
         expect(streamingData, isEmpty);
 
         await tester.pumpWidget(
@@ -507,6 +508,145 @@ void main() {
         streamingEvents!.success({'fps': 60.0, 'frameId': 42});
         await tester.pump();
         expect(streamingData.single, {'fps': 60.0, 'frameId': 42});
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+
+    testWidgets(
+      'switches models in place, skips malformed events, and resubscribes',
+      (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final singleImageChannel = YOLOTestHelpers.setupMockChannel();
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(singleImageChannel, null),
+        );
+
+        final results = <YOLOResult>[];
+        final metrics = <YOLOPerformanceMetrics>[];
+        final loaded = <String>[];
+        final failed = <String>[];
+        Widget view(String modelPath) => MaterialApp(
+          home: YOLOView(
+            modelPath: modelPath,
+            task: YOLOTask.detect,
+            onResult: results.addAll,
+            onPerformanceMetrics: metrics.add,
+            onModelLoad: (path, _) => loaded.add(path),
+            onModelError: (_, path, _) => failed.add(path),
+          ),
+        );
+
+        await tester.pumpWidget(view('first.tflite'));
+        await tester.pump();
+        final androidView = tester.widget<AndroidView>(
+          find.byType(AndroidView),
+        );
+        final viewId =
+            (androidView.creationParams! as Map<dynamic, dynamic>)['viewId']
+                as String;
+        final controlChannel = MethodChannel(
+          'com.ultralytics.yolo/controlChannel_$viewId',
+        );
+        final switched = <String>[];
+        messenger.setMockMethodCallHandler(controlChannel, (call) async {
+          if (call.method == 'setModel') {
+            final path = call.arguments['modelPath'] as String;
+            switched.add(path);
+            if (path == 'broken.tflite') {
+              throw PlatformException(code: 'MODEL_LOAD_FAILED');
+            }
+          }
+          return true;
+        });
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(controlChannel, null),
+        );
+        final eventChannel = EventChannel(
+          'com.ultralytics.yolo/detectionResults_$viewId',
+        );
+        final sinks = <MockStreamHandlerEventSink>[];
+        messenger.setMockStreamHandler(
+          eventChannel,
+          MockStreamHandler.inline(onListen: (_, sink) => sinks.add(sink)),
+        );
+        addTearDown(() => messenger.setMockStreamHandler(eventChannel, null));
+        androidView.onPlatformViewCreated?.call(9);
+        await tester.pump();
+        expect(sinks, hasLength(1));
+
+        // Malformed payloads are dropped; valid detections in the same frame still arrive.
+        const box = {'left': 1.0, 'top': 2.0, 'right': 3.0, 'bottom': 4.0};
+        sinks.last.success({'detections': 'not a list', 'fps': 'fast'});
+        sinks.last.success({
+          'detections': [
+            'not a map',
+            {'classIndex': 0},
+            {
+              'classIndex': 0,
+              'className': 'cat',
+              'confidence': 0.5,
+              'boundingBox': 'not a box',
+              'normalizedBox': box,
+            },
+            {
+              'classIndex': 1,
+              'className': 'dog',
+              'confidence': 0.8,
+              'boundingBox': box,
+              'normalizedBox': box,
+            },
+          ],
+        });
+        await tester.pump();
+        expect(results.map((r) => r.className), ['dog']);
+        expect(metrics, hasLength(1));
+
+        // Native asks for a fresh event channel, and a stream error doesn't stop later results.
+        await messenger.handlePlatformMessage(
+          controlChannel.name,
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('recreateEventChannel'),
+          ),
+          (_) {},
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(sinks, hasLength(2));
+        sinks.last.error(code: 'STREAM_ERROR');
+        await tester.pump(const Duration(seconds: 2));
+        sinks.last.success({
+          'detections': [
+            {
+              'classIndex': 2,
+              'className': 'bird',
+              'confidence': 0.7,
+              'boundingBox': box,
+              'normalizedBox': box,
+            },
+          ],
+        });
+        await tester.pump();
+        expect(sinks, hasLength(2));
+        expect(results.last.className, 'bird');
+
+        // In-place switches: success, a native failure that keeps the camera, then back to the running model.
+        await tester.pumpWidget(view('second.tflite'));
+        await tester.pump();
+        expect(switched, ['second.tflite']);
+        expect(loaded.last, 'second.tflite');
+
+        await tester.pumpWidget(view('broken.tflite'));
+        await tester.pump();
+        expect(tester.takeException(), isA<PlatformException>());
+        expect(failed, ['broken.tflite']);
+        expect(find.byType(AndroidView), findsOneWidget);
+
+        await tester.pumpWidget(view('second.tflite'));
+        await tester.pump();
+        expect(switched, ['second.tflite', 'broken.tflite']);
+        expect(loaded.last, 'second.tflite');
         debugDefaultTargetPlatformOverride = null;
       },
     );
