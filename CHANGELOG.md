@@ -1,3 +1,9 @@
+## 0.8.1
+
+- **Fix**: On iOS, Core ML models exported with `nms=True` report the box score as confidence (nearly every box showed
+  1.0), and segment and pose models whose outputs Core ML pads on device, such as `imgsz=320` exports, decode
+  correctly. Requires UltralyticsYOLO `>= 8.9.24`.
+
 ## 0.8.0
 
 - **Feature**: The plugin's widgets use Flutter's `material_ui` and `cupertino_ui` packages and require Flutter 3.47.0
