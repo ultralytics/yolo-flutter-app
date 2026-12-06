@@ -1,3 +1,8 @@
+## 0.8.2
+
+- **Fix**: On Android, pose models exported with `nms=False` and more than 300 detections, such as `max_det=1000`,
+  load instead of failing with `Unexpected pose output feature size`.
+
 ## 0.8.1
 
 - **Fix**: On iOS, Core ML models exported with `nms=True` report the box score as confidence (nearly every box showed

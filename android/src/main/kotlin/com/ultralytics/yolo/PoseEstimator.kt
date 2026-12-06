@@ -25,7 +25,7 @@ class PoseEstimator(
     companion object {
         private const val BOX_CONF_FEATURES = 5 // Normal pose prefix: box x/y/w/h plus confidence.
         private const val KEYPOINT_FEATURES = 3 // One keypoint triplet: x, y, and confidence.
-        private const val END_TO_END_MAX_ROWS = 300 // Ultralytics default max_det for capped end-to-end outputs.
+        private const val END_TO_END_MAX_ROWS = 300 // Raw outputs have more anchors; end-to-end rows follow max_det.
     }
 
     // Reusable float input for the CompiledModel input buffer.
@@ -69,10 +69,7 @@ class PoseEstimator(
         batchSize = outputShape[0]
         val featuresFirstPose = isPoseFeatureCount(outputShape[1]) && outputShape[2] > END_TO_END_MAX_ROWS
         val anchorsFirstPose = isPoseFeatureCount(outputShape[2]) && outputShape[1] > END_TO_END_MAX_ROWS
-        isEndToEnd = !featuresFirstPose &&
-            !anchorsFirstPose &&
-            outputShape[1] <= END_TO_END_MAX_ROWS &&
-            isEndToEndFeatureCount(outputShape[2])
+        isEndToEnd = !featuresFirstPose && !anchorsFirstPose && isEndToEndFeatureCount(outputShape[2])
         outputLayout = when {
             featuresFirstPose -> OutputLayout.FEATURES_FIRST
             isEndToEnd || anchorsFirstPose -> OutputLayout.ANCHORS_FIRST

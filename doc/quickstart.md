@@ -36,7 +36,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.8.1
+  ultralytics_yolo: ^0.8.2
   image_picker: ^1.2.1 # For image selection
 ```
 
