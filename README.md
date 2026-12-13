@@ -106,7 +106,7 @@ Import links authorize one export for 24 hours. Anyone with the link can downloa
 
 ## 📦 Model Loading
 
-The plugin supports three model flows.
+The plugin supports four model flows.
 
 ### 1. Official model IDs
 
