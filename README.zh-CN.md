@@ -106,7 +106,7 @@ final results = await yolo.predict(imageBytes);
 
 ## 📦 模型加载方式
 
-插件支持三种模型来源。
+插件支持四种模型来源。
 
 ### 1. 官方模型 ID
 

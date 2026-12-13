@@ -1,7 +1,5 @@
 # AGENTS.md
 
-Repository guidance for coding agents. `CLAUDE.md` is a symlink to this file.
-
 ## Core Principles (CRITICAL)
 
 **Less is more. The simplest solution is the best solution.** The action hierarchy for every change: **Delete > Replace > Add**.
@@ -26,7 +24,7 @@ After opening a PR:
 4. Never fight other commits: Ultralytics Actions pushes auto-format and header commits, and multiple users may work on the same PR. `git pull --rebase` before pushing; never reset or revert commits you did not author.
 5. After the PR merges, clean up: remove local worktrees and branches for it, then `git checkout main && git pull`.
 
-## Commands and validation
+## Commands
 
 ```bash
 flutter pub get
@@ -36,31 +34,28 @@ dart pub publish --dry-run
 g++ -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o /tmp/depth-colorizer-test && /tmp/depth-colorizer-test
 ```
 
-Run example commands from `example/` after `flutter pub get` there. CI checks both SwiftPM and CocoaPods iOS builds, Android builds, and process launch; it does not establish camera, model download, or inference correctness. Dart tests mock channels (`test/utils/test_helpers.dart`), and `YOLOModelResolver` takes its iOS path on macOS hosts and its Android path on Linux CI. Use a device for native inference and QNN changes; `example/integration_test/` holds manual on-device QNN tests that CI does not run. Read `.github/workflows/ci.yml` and `doc/performance.md` for native validation.
+Run example commands from `example/` after `flutter pub get` there. `analysis_options.yaml` includes `flutter_lints` (not the `very_good_analysis` dev dependency) and excludes `android/` and `ios/`. CI builds the example (Android; iOS via SwiftPM and CocoaPods) and checks only that it launches; inference correctness needs a device. Dart tests mock channels (`test/utils/test_helpers.dart`); `YOLOModelResolver` takes its iOS path on macOS hosts and its Android path on Linux CI. `example/integration_test/` holds manual on-device QNN tests that CI does not run.
 
 ## Where to look
 
 - Dart API and model resolution → `lib/`.
 - Android inference and platform channels → `android/src/main/`.
 - iOS bridge and camera view → `ios/ultralytics_yolo/Sources/ultralytics_yolo/`; iOS inference lives in the `UltralyticsYOLO` package (yolo-ios-app), whose version range must match in `ios/ultralytics_yolo/Package.swift` and `ios/ultralytics_yolo.podspec`.
-- Example and device benchmarks → `example/`.
-- Asset export and packaging → `scripts/`.
-- Native performance decisions → `doc/performance.md`.
+- Example app → `example/`; asset export and packaging → `scripts/`; native performance decisions → `doc/performance.md`.
 
 ## Conventions
 
-- Every source file opens with the `Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license` header in the language's comment style; Ultralytics Actions adds them automatically — don't add or revert them manually.
-- Linting is `dart analyze --fatal-infos` against `analysis_options.yaml`, which excludes `android/` and `ios/` and does not include the `very_good_analysis` dev dependency.
-- Releases: bump the version in `pubspec.yaml`, `ios/ultralytics_yolo.podspec`, and `example/pubspec.yaml` (Play Store build number) together and add a `CHANGELOG.md` entry. On merge, `publish.yml` tags `vX.Y.Z` and creates the GitHub release; that tag runs `publish-on-tag.yml`, which uploads to pub.dev after asserting `Package.swift` is in the archive. `.pubignore` controls the payload (model binaries, `play-store-assets/`, and agent docs are excluded).
-- `CHANGELOG.md` entries are `## X.Y.Z` headings with `- **Fix**: ...`, `- **Feature**: ...`, or `- **Performance**: ...` bullets; `scripts/build_play_store_assets.sh` extracts the current version's bullets (stripping `**` and backticks) as the Play "what's new" text and warns above 500 bytes.
-- Never commit model weights: the root `.gitignore` blocks `*.tflite`, `*.mlpackage`, `*.mlpackage.zip`, `*.aimodel`, `*.aimodel.zip`, `*.onnx`, `*.pt`, and friends. Official assets are GitHub release attachments, fetched at runtime by the resolver or at build time by `scripts/fetch_bundled_models.sh`.
-- `YOLOTask` (`lib/models/yolo_task.dart`) defines the canonical task order `detect, segment, semantic, depth, classify, pose, obb`; `YOLOModelResolver` generates the 35 official IDs from it. Kotlin parses the wire name with `YOLOTask.valueOf(task.uppercase())`, Swift with `YOLOTask.fromString` (from the `UltralyticsYOLO` package).
+- License headers are added by Ultralytics Actions; don't add, revert, or flag them.
+- Releases: bump the version in `pubspec.yaml`, `ios/ultralytics_yolo.podspec`, and `example/pubspec.yaml` (also bump its `+N` Play Store build number) together, and add a `CHANGELOG.md` entry. On merge, `publish.yml` tags `vX.Y.Z`; the tag runs `publish-on-tag.yml`, which uploads to pub.dev (payload set by `.pubignore`).
+- `CHANGELOG.md` entries are `## X.Y.Z` headings with `- **Fix**:`, `- **Feature**:`, or `- **Performance**:` bullets; `scripts/build_play_store_assets.sh` turns the current version's bullets into Play "what's new" text (warns above 500 bytes).
+- Never commit model weights (`.gitignore` blocks `*.tflite`, `*.mlpackage(.zip)`, `*.aimodel(.zip)`, `*.onnx`, `*.pt`). Official assets are GitHub release attachments, fetched at runtime by the resolver or at build time by `scripts/fetch_bundled_models.sh`.
+- `YOLOTask` (`lib/models/yolo_task.dart`) defines the canonical order `detect, segment, semantic, depth, classify, pose, obb`; the resolver generates the 35 official IDs from it. Kotlin parses the wire name with `YOLOTask.valueOf(task.uppercase())`, Swift with `YOLOTask.fromString` (from `UltralyticsYOLO`).
 
 ## Pitfalls
 
-- Two non-multi-instance `YOLO` objects share the native `'default'` instance. Android `putIfAbsent` and iOS "already loaded → success" mean the second `loadModel` silently keeps the first model. Use `useMultiInstance: true` (or `dispose()` first) when running two different models.
-- Core AI is opt-in by file extension only: an `.aimodel` path or an `.aimodel.zip` asset/URL. Official model IDs always resolve to Core ML, and there is no flag or channel method for choosing a backend. The plugin uses no Core AI API itself: `.aimodel` loading needs `UltralyticsYOLO >= 8.9.15` on an iOS 27+ device, and neither CI nor the simulator can exercise it.
-- iOS Flutter-asset models are expected as `.mlpackage.zip` or `.aimodel.zip` archives (any `assets/...` path); the Dart resolver extracts them to documents. Other iOS asset paths pass through unextracted and load from the app bundle (`YOLOInstanceManager.resolveModelPath`, shared by single-image and camera loads); a missing model fails inspection with `PlatformException(MODEL_INSPECTION_FAILED)`. On Android, `assets/...` models are copied into the documents root (not the official `mobile-standard-v*/` cache) and never refreshed once the copy exists.
-- The Android GPU program cache key is file basename + byte length, so a same-name, same-size model replacement collides on that key.
-- Android release builds must keep the plugin's `android/consumer-rules.pro` (LiteRT is invoked via JNI/reflection); the example duplicates them in `example/android/app/proguard-rules.pro`.
-- QNN: the runtime is `compileOnly` in the plugin, so consumers (and the example) must add `onnxruntime-android-qnn` and `useLegacyPackaging = true` themselves; the example only does so when `qnnEnabled` (`ENABLE_QNN` or `-Pqnn`). QNN models have no CPU fallback and are not resolved by model ID — pass the release URL or file path.
+- Two non-multi-instance `YOLO` objects share the native `'default'` instance: Android `putIfAbsent` and iOS "already loaded → success" mean a second `loadModel` silently keeps the first model. Use `useMultiInstance: true` (or `dispose()` first) for two different models.
+- Core AI is opt-in by file extension only (`.aimodel` path or `.aimodel.zip` asset/URL); official IDs always resolve to Core ML. Loading `.aimodel` needs an iOS 27+ device; neither CI nor the simulator can exercise it.
+- The Dart resolver extracts iOS Flutter-asset models packaged as `.mlpackage.zip` or `.aimodel.zip` to documents. Other iOS asset paths load from the app bundle (`YOLOInstanceManager.resolveModelPath`). On Android, `assets/...` models are copied into the documents root (not the official `mobile-standard-v*/` cache) and never refreshed once the copy exists.
+- The Android GPU program cache key is file basename + byte length, so a same-name, same-size model replacement collides.
+- Android release builds need the plugin's `android/consumer-rules.pro` (LiteRT is invoked via JNI/reflection); the example duplicates them in `example/android/app/proguard-rules.pro`.
+- QNN: `onnxruntime-android-qnn` is `compileOnly` in the plugin, so consumers must add it and `useLegacyPackaging = true` themselves; the example does so only when `qnnEnabled` (`ENABLE_QNN` or `-Pqnn`). QNN models have no CPU fallback and are not resolved by model ID — pass the release URL or file path.
