@@ -87,10 +87,11 @@ jobs:
         working-directory: example
         run: flutter pub get
 
-      # Release mode runs R8, so the launch smoke test catches shrinker crashes that a debug build hides. CI signs it with
-      # the debug key.
+      # Release mode runs R8, so the launch smoke test catches shrinker crashes that a debug build hides.
       - name: Build example Android app
         working-directory: example
+        env:
+          SIGN_RELEASE_WITH_DEBUG_KEY: "true"
         run: flutter build apk --release
 
       - name: Enable KVM

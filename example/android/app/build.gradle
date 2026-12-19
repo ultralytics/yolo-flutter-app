@@ -56,8 +56,8 @@ android {
         release {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.release
-            } else if (System.getenv("CI")) {
-                // Lets CI install and launch the release (R8-shrunk) build; Play bundles need the upload key.
+            } else if (System.getenv("SIGN_RELEASE_WITH_DEBUG_KEY")) {
+                // Set only by CI's launch smoke test of the release (R8-shrunk) APK; Play bundles need the upload key.
                 signingConfig = signingConfigs.debug
             }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
