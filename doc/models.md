@@ -227,7 +227,9 @@ INT8 was fastest except for classification, where W8A16 won. INT8 took 2.38 agai
 against 4.61 ms for depth. FP16 Core AI assets are twice the download of the Core ML assets, while W8A16 and INT8
 are about the same size. On CPU alone in iOS 27.0, Core AI FP16 was slower except for classification. Read the
 [yolo-ios-app performance record](https://github.com/ultralytics/yolo-ios-app/blob/main/docs/performance.md) for the
-trade-offs before opting in.
+trade-offs before opting in. Apps that build the plugin with Swift Package Manager get UltralyticsYOLO 8.9.25;
+CocoaPods builds stay on 8.9.24, the last UltralyticsYOLO pod, whose Swift postprocessing is slower for segment,
+semantic, pose, and OBB.
 
 ## 🐍 Official Asset Maintenance
 

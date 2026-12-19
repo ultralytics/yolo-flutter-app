@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ultralytics/yolo-ios-app.git",
       "state" : {
-        "revision" : "8b7060da128b618bc93d6e55a879a73aa586cdb2",
-        "version" : "8.9.24"
+        "revision" : "2d4add5356458c61afbf75815fbcc5b401766a3e",
+        "version" : "8.9.25"
       }
     }
   ],

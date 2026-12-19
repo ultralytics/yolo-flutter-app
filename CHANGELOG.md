@@ -1,3 +1,12 @@
+## 0.8.3
+
+- **Performance**: On iOS with Swift Package Manager, the plugin requires UltralyticsYOLO `>= 8.9.25`, which decodes
+  Core AI segment, semantic, pose and OBB outputs faster and matches Ultralytics Python's rotated NMS for OBB. On an
+  iPhone 17 Pro with iOS 27.3, every tested YOLO26n Core AI precision (FP16, W8A16, INT8) is faster end to end than
+  the Core ML assets for all seven tasks. CocoaPods builds stay on UltralyticsYOLO 8.9.24, the last pod, because
+  CocoaPods trunk became read-only in December 2026.
+- **Docs**: The model guide shows INT8 and W8A16 Core AI exports from `ultralytics>=8.4.249` and their iPhone results.
+
 ## 0.8.2
 
 - **Fix**: On Android, pose models exported with `nms=False` and more than 300 detections, such as `max_det=1000`,
