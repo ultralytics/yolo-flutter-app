@@ -3,7 +3,7 @@
 name: ultralytics_yolo_example
 description: "Demonstrates how to use the ultralytics_yolo plugin."
 publish_to: "none"
-version: 0.9.1+33
+version: 0.9.2+34
 
 environment:
   sdk: ^3.13.0
@@ -11,17 +11,14 @@ environment:
 
 dependencies:
   app_links: ^7.0.0
-  cupertino_icons: ^1.0.9
+  cupertino_icons: ^2.0.0
   flutter:
     sdk: flutter
   image_picker: ^1.2.1
   material_ui: ^1.11.1
-  package_info_plus: ^9.0.0
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.5
-  # Pinned to ^12.x: share_plus 13.x ships a Swift Package umbrella that fails framework module verification under
-  # Xcode 26.5 ("'Flutter/Flutter.h' file not found", "double-quoted include in framework header"). Revisit once the
-  # upstream package re-publishes with a compatible module map.
-  share_plus: ^12.0.0
+  share_plus: ^13.3.1
   ultralytics_yolo:
     path: ../
 

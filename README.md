@@ -63,7 +63,7 @@ Package: https://pub.dev/packages/ultralytics_yolo
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.9.1
+  ultralytics_yolo: ^0.9.2
 ```
 
 ```bash
