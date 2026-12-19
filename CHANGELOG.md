@@ -5,7 +5,6 @@
   iPhone 17 Pro with iOS 27.3, every tested YOLO26n Core AI precision (FP16, W8A16, INT8) is faster end to end than
   the Core ML assets for all seven tasks. CocoaPods builds stay on UltralyticsYOLO 8.9.24, the last pod, because
   CocoaPods trunk became read-only in December 2026.
-- **Docs**: The model guide shows INT8 and W8A16 Core AI exports from `ultralytics>=8.4.249` and their iPhone results.
 
 ## 0.8.2
 
