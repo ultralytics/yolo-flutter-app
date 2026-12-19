@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Swift package pins: resolve the newest UltralyticsYOLO release the plugin's Package.swift allows on every fresh build
+ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

@@ -63,7 +63,7 @@ Ultralytics YOLO Flutter 是官方 Flutter 插件，用于在 iOS 和 Android �
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.9.1
+  ultralytics_yolo: ^0.9.2
 ```
 
 ```bash
@@ -171,7 +171,7 @@ android {
 
 dependencies {
     implementation 'com.microsoft.onnxruntime:onnxruntime-android-qnn:1.29.0'
-    implementation 'com.qualcomm.qti:qnn-runtime:2.51.0' // 比 AAR 自带的 QAIRT 更新；最新的 Snapdragon 芯片需要
+    implementation 'com.qualcomm.qti:qnn-runtime:2.53.0' // 比 AAR 自带的 QAIRT 更新；最新的 Snapdragon 芯片需要
 }
 ```
 
