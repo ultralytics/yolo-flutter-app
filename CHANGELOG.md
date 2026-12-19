@@ -1,3 +1,10 @@
+## 0.9.0
+
+- **Breaking**: iOS apps build the plugin with Swift Package Manager only, Flutter's default since 3.44; the plugin
+  requires Flutter 3.47 or later. CocoaPods trunk stopped accepting releases in December 2026, so the CocoaPods path
+  was stuck on UltralyticsYOLO 8.9.24. Apps that turned Swift Package Manager off get a Flutter error asking them to
+  run `flutter config --enable-swift-package-manager`.
+
 ## 0.8.3
 
 - **Performance**: On iOS with Swift Package Manager, the plugin requires UltralyticsYOLO `>= 8.9.25`, which decodes

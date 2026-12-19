@@ -63,7 +63,7 @@ Package: https://pub.dev/packages/ultralytics_yolo
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.8.3
+  ultralytics_yolo: ^0.9.0
 ```
 
 ```bash
@@ -356,7 +356,7 @@ This repository provides:
 - Optimized for iOS performance
 
 > [!NOTE]
-> On iOS this plugin is built on the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app) (`import UltralyticsYOLO`) — the same inference core used by the native iOS app — so both stay in sync from a single source of truth. The plugin's iOS sources (`ios/ultralytics_yolo/`) hold only the Flutter bridge and the camera/view components, and ship for both Swift Package Manager and CocoaPods.
+> On iOS this plugin is built on the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app) (`import UltralyticsYOLO`) — the same inference core used by the native iOS app — so both stay in sync from a single source of truth. The plugin's iOS sources (`ios/ultralytics_yolo/`) hold only the Flutter bridge and the camera/view components, and build with Swift Package Manager.
 
 ## 📮 Contact
 

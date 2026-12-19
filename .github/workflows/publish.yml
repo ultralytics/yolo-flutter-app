@@ -79,8 +79,7 @@ jobs:
         run: |
           set -o pipefail
           dart pub publish --dry-run 2>&1 | tee dry-run.txt
-          # Guarantee the SwiftPM manifest ships in the published archive so Swift Package Manager consumers can
-          # resolve the plugin from pub.dev (the CocoaPods podspec ships alongside it for CocoaPods consumers).
+          # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
           grep -q 'Package.swift' dry-run.txt || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
           rm -f dry-run.txt
       - uses: actions/upload-artifact@v7

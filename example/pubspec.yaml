@@ -3,7 +3,7 @@
 name: ultralytics_yolo_example
 description: "Demonstrates how to use the ultralytics_yolo plugin."
 publish_to: "none"
-version: 0.8.3+31
+version: 0.9.0+32
 
 environment:
   sdk: ^3.13.0

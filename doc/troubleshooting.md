@@ -15,8 +15,6 @@ This guide focuses on the current plugin flow: metadata-first model resolution, 
 ```bash
 flutter clean
 flutter pub get
-cd ios && pod install --repo-update # CocoaPods apps only; Swift Package Manager resolves on build
-cd ..
 flutter run
 ```
 
@@ -24,8 +22,8 @@ flutter run
 
 Make sure:
 
-- the app and CocoaPods deployment targets are `15.0` or higher with Xcode 27 (older toolchains support `13.0`)
-- CocoaPods is installed (CocoaPods apps), or Swift Package Manager is enabled via `flutter config --enable-swift-package-manager` (the plugin supports both)
+- the app's deployment target is `15.0` or higher with Xcode 27 (older toolchains support `13.0`)
+- Swift Package Manager is enabled (Flutter's default; `flutter config --enable-swift-package-manager` turns it back on)
 - the app was fully restarted after adding the plugin
 
 ### Android SDK / API errors

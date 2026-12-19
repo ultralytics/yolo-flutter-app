@@ -34,20 +34,20 @@ dart pub publish --dry-run
 g++ -std=c++17 android/src/test/cpp/depth-colorizer-test.cpp -o /tmp/depth-colorizer-test && /tmp/depth-colorizer-test
 ```
 
-Run example commands from `example/` after `flutter pub get` there. `analysis_options.yaml` includes `flutter_lints` (not the `very_good_analysis` dev dependency) and excludes `android/` and `ios/`. CI builds the example (Android; iOS via SwiftPM and CocoaPods) and checks only that it launches; inference correctness needs a device. Dart tests mock channels (`test/utils/test_helpers.dart`); `YOLOModelResolver` takes its iOS path on macOS hosts and its Android path on Linux CI. `example/integration_test/` holds manual on-device QNN tests that CI does not run.
+Run example commands from `example/` after `flutter pub get` there. `analysis_options.yaml` includes `flutter_lints` (not the `very_good_analysis` dev dependency) and excludes `android/` and `ios/`. CI builds the example (Android; iOS via Swift Package Manager) and checks only that it launches; inference correctness needs a device. Dart tests mock channels (`test/utils/test_helpers.dart`); `YOLOModelResolver` takes its iOS path on macOS hosts and its Android path on Linux CI. `example/integration_test/` holds manual on-device QNN tests that CI does not run.
 
 ## Where to look
 
 - Dart API and model resolution → `lib/`.
 - Android inference and platform channels → `android/src/main/`.
-- iOS bridge and camera view → `ios/ultralytics_yolo/Sources/ultralytics_yolo/`; iOS inference lives in the `UltralyticsYOLO` package (yolo-ios-app). Bump its floor in `ios/ultralytics_yolo/Package.swift`; `ios/ultralytics_yolo.podspec` stays at `>= 8.9.24`, the last UltralyticsYOLO pod, because CocoaPods trunk is read-only since December 2026.
+- iOS bridge and camera view → `ios/ultralytics_yolo/Sources/ultralytics_yolo/`; iOS inference lives in the `UltralyticsYOLO` package (yolo-ios-app). Bump its floor in `ios/ultralytics_yolo/Package.swift`. iOS builds use Swift Package Manager only.
 - Example app → `example/`; asset export and packaging → `scripts/`; native performance decisions → `doc/performance.md`.
 
 ## Conventions
 
 - License headers are added by Ultralytics Actions; don't add, revert, or flag them.
-- Releases: bump the version in `pubspec.yaml`, `ios/ultralytics_yolo.podspec`, and `example/pubspec.yaml` (also bump its `+N` Play Store build number) together, and add a `CHANGELOG.md` entry. On merge, `publish.yml` tags `vX.Y.Z`; the tag runs `publish-on-tag.yml`, which uploads to pub.dev (payload set by `.pubignore`).
-- `CHANGELOG.md` entries are `## X.Y.Z` headings with `- **Fix**:`, `- **Feature**:`, or `- **Performance**:` bullets; `scripts/build_play_store_assets.sh` turns the current version's bullets into Play "what's new" text (warns above 500 bytes).
+- Releases: bump the version in `pubspec.yaml` and `example/pubspec.yaml` (also bump its `+N` Play Store build number) together, and add a `CHANGELOG.md` entry. On merge, `publish.yml` tags `vX.Y.Z`; the tag runs `publish-on-tag.yml`, which uploads to pub.dev (payload set by `.pubignore`).
+- `CHANGELOG.md` entries are `## X.Y.Z` headings with `- **Breaking**:`, `- **Fix**:`, `- **Feature**:`, or `- **Performance**:` bullets; `scripts/build_play_store_assets.sh` turns the current version's bullets into Play "what's new" text (warns above 500 bytes).
 - Never commit model weights (`.gitignore` blocks `*.tflite`, `*.mlpackage(.zip)`, `*.aimodel(.zip)`, `*.onnx`, `*.pt`). Official assets are GitHub release attachments, fetched at runtime by the resolver or at build time by `scripts/fetch_bundled_models.sh`.
 - `YOLOTask` (`lib/models/yolo_task.dart`) defines the canonical order `detect, segment, semantic, depth, classify, pose, obb`; the resolver generates the 35 official IDs from it. Kotlin parses the wire name with `YOLOTask.valueOf(task.uppercase())`, Swift with `YOLOTask.fromString` (from `UltralyticsYOLO`).
 

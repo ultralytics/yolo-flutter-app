@@ -1,8 +1,7 @@
 // swift-tools-version: 5.9
 // Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 //
-// Swift Package Manager manifest for the ultralytics_yolo Flutter plugin's iOS layer. CocoaPods (see
-// ../ultralytics_yolo.podspec) and SwiftPM compile the same Sources/ultralytics_yolo tree; keep the two in sync.
+// Swift Package Manager manifest for the ultralytics_yolo Flutter plugin's iOS layer.
 
 import PackageDescription
 
@@ -18,8 +17,7 @@ let package = Package(
   dependencies: [
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     // Shared YOLO inference core, the single source of truth for iOS (https://github.com/ultralytics/yolo-ios-app).
-    // 8.9.25 decodes Core AI segment, semantic, pose and OBB outputs faster. CocoaPods trunk is read-only since
-    // December 2026, so the podspec keeps 8.9.24, the last UltralyticsYOLO pod.
+    // 8.9.25 decodes Core AI segment, semantic, pose and OBB outputs faster.
     .package(url: "https://github.com/ultralytics/yolo-ios-app.git", "8.9.25"..<"9.0.0"),
   ],
   targets: [
