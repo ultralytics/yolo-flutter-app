@@ -87,9 +87,10 @@ jobs:
         working-directory: example
         run: flutter pub get
 
+      # Release mode runs R8, so the launch smoke test catches shrinker crashes that a debug build hides.
       - name: Build example Android app
         working-directory: example
-        run: flutter build apk --debug
+        run: flutter build apk --release
 
       - name: Enable KVM
         run: |
@@ -105,7 +106,7 @@ jobs:
           target: default
           working-directory: example
           script: |
-            adb install -r -t build/app/outputs/flutter-apk/app-debug.apk
+            adb install -r -t build/app/outputs/flutter-apk/app-release.apk
             adb shell pm grant com.ultralytics.yolo android.permission.CAMERA
             adb shell am start -n com.ultralytics.yolo/.MainActivity
             sleep 10
