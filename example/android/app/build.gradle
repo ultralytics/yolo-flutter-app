@@ -54,7 +54,12 @@ android {
 
     buildTypes {
         release {
-            signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.release
+            } else if (System.getenv("CI")) {
+                // Lets CI install and launch the release (R8-shrunk) build; Play bundles need the upload key.
+                signingConfig = signingConfigs.debug
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

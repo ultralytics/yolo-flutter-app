@@ -8,10 +8,12 @@
 -keep interface com.google.ai.edge.litert.** { *; }
 -dontwarn com.google.ai.edge.litert.**
 
-# LiteRT pulls in WorkManager (through Play asset delivery), which creates its Room database class WorkDatabase_Impl
-# by reflection. Room 2.5's own rule keeps that class but not its constructor, which R8 in Android Gradle Plugin 9
-# removes, and the app then crashes at startup in WorkManager initialization.
+# LiteRT pulls in WorkManager (through Play asset delivery), which creates its Room database class WorkDatabase_Impl and
+# its InputMerger classes by reflection. Their own rules keep these classes but not their constructors, which R8 in
+# Android Gradle Plugin 9 removes: the app then crashes at startup in WorkManager initialization, and work requests
+# fail before they run.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
 
 # The TFLite model schema flatbuffers (org.tensorflow.lite.schema) that litert-metadata parses stay under org.tensorflow.
 -keep class org.tensorflow.** { *; }
