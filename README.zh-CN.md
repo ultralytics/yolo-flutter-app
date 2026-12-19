@@ -7,7 +7,6 @@
 [![Ultralytics Actions](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/format.yml/badge.svg)](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/format.yml)
 [![.github/workflows/ci.yml](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/ultralytics/yolo-flutter-app/branch/main/graph/badge.svg)](https://app.codecov.io/github/ultralytics/yolo-flutter-app)
-[![CocoaPods](https://img.shields.io/cocoapods/v/UltralyticsYOLO?logo=cocoapods&logoColor=white&label=CocoaPods)](https://cocoapods.org/pods/UltralyticsYOLO)
 
 [![Ultralytics Discord](https://img.shields.io/discord/1089800235347353640?logo=discord&logoColor=white&label=Discord&color=blue)](https://discord.com/invite/ultralytics)
 [![Ultralytics Forums](https://img.shields.io/discourse/users?server=https%3A%2F%2Fcommunity.ultralytics.com&logo=discourse&label=Forums&color=blue)](https://community.ultralytics.com)
@@ -64,7 +63,7 @@ Ultralytics YOLO Flutter 是官方 Flutter 插件，用于在 iOS 和 Android �
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.8.3
+  ultralytics_yolo: ^0.9.0
 ```
 
 ```bash
@@ -339,7 +338,7 @@ Ultralytics 提供两种许可证，以适应不同需求：
 - 针对 iOS 性能的优化
 
 > [!NOTE]
-> 在 iOS 上，本插件构建于共享的 [`UltralyticsYOLO` Swift 包](https://github.com/ultralytics/yolo-ios-app)（`import UltralyticsYOLO`）之上——与原生 iOS 应用使用同一推理核心——两者通过单一事实来源保持同步。插件的 iOS 源代码（`ios/ultralytics_yolo/`）仅包含 Flutter 桥接层和相机/视图组件，并同时面向 Swift Package Manager 和 CocoaPods 发布。
+> 在 iOS 上，本插件构建于共享的 [`UltralyticsYOLO` Swift 包](https://github.com/ultralytics/yolo-ios-app)（`import UltralyticsYOLO`）之上——与原生 iOS 应用使用同一推理核心——两者通过单一事实来源保持同步。插件的 iOS 源代码（`ios/ultralytics_yolo/`）仅包含 Flutter 桥接层和相机/视图组件，并通过 Swift Package Manager 构建。
 
 ## 📮 联系方式
 

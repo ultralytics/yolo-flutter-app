@@ -19,7 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.8.3
+  ultralytics_yolo: ^0.9.0
 ```
 
 Run the installation command:
@@ -32,20 +32,11 @@ flutter pub get
 
 ### iOS Configuration
 
-The plugin ships for **both Swift Package Manager and CocoaPods**, so it works whichever build system your app uses — no plugin-specific setup is required either way. CocoaPods is Flutter's default; opt into Swift Package Manager with `flutter config --enable-swift-package-manager`. On iOS the YOLO inference core is the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), resolved automatically by whichever build system is active.
+The plugin builds with **Swift Package Manager**, Flutter's default for iOS, and pulls in the shared YOLO inference core, the [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), automatically. CocoaPods is not supported: if you turned Swift Package Manager off, turn it back on with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your app's `pubspec.yaml`. Apps that must stay on CocoaPods can pin `ultralytics_yolo: 0.8.3`, the last version with CocoaPods support.
 
 #### 1. Update iOS Deployment Target
 
-[Xcode 27 requires iOS 15.0 or later](https://developer.apple.com/xcode/system-requirements). Set your app's deployment target to 15.0; the plugin still supports iOS 13.0 with older toolchains. For CocoaPods apps, edit `ios/Podfile`:
-
-```ruby
-# ios/Podfile
-platform :ios, '15.0'
-```
-
-In your existing `post_install` block, raise any pod target's `IPHONEOS_DEPLOYMENT_TARGET` below `15.0` to `15.0`, as shown in the [example Podfile](https://github.com/ultralytics/yolo-flutter-app/blob/main/example/ios/Podfile).
-
-For Swift Package Manager apps, set the **iOS Deployment Target** to 15.0 on the Runner target in Xcode.
+[Xcode 27 requires iOS 15.0 or later](https://developer.apple.com/xcode/system-requirements). Set the **iOS Deployment Target** to 15.0 on the Runner target in Xcode; the plugin still supports iOS 13.0 with older toolchains.
 
 #### 2. Camera Permission (Optional)
 
@@ -62,8 +53,7 @@ If using camera features, add permissions to `ios/Info.plist`:
 ```bash
 flutter clean
 flutter pub get
-cd ios && pod install --repo-update # CocoaPods apps only; Swift Package Manager resolves on build
-cd .. && flutter run
+flutter run
 ```
 
 ### Android Configuration
@@ -251,9 +241,7 @@ flutter run
 **Issue**: iOS build fails with "No such module"
 
 ```bash
-# CocoaPods apps: refresh pods
-cd ios && pod install --repo-update
-# Swift Package Manager apps: re-resolve packages
+# Re-resolve Swift packages
 flutter clean && flutter pub get
 ```
 

@@ -6,7 +6,6 @@ Screenshot*.png
 example/lib/widget_previews.dart
 **/ios/Flutter/.last_build_id
 **/ios/Flutter/ephemeral/
-**/ios/Pods/
 **/android/gradlew
 **/android/gradlew.bat
 **/android/gradle/wrapper/

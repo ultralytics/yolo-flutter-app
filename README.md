@@ -7,7 +7,6 @@
 [![Ultralytics Actions](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/format.yml/badge.svg)](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/format.yml)
 [![.github/workflows/ci.yml](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ultralytics/yolo-flutter-app/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/ultralytics/yolo-flutter-app/branch/main/graph/badge.svg)](https://app.codecov.io/github/ultralytics/yolo-flutter-app)
-[![CocoaPods](https://img.shields.io/cocoapods/v/UltralyticsYOLO?logo=cocoapods&logoColor=white&label=CocoaPods)](https://cocoapods.org/pods/UltralyticsYOLO)
 
 [![Ultralytics Discord](https://img.shields.io/discord/1089800235347353640?logo=discord&logoColor=white&label=Discord&color=blue)](https://discord.com/invite/ultralytics)
 [![Ultralytics Forums](https://img.shields.io/discourse/users?server=https%3A%2F%2Fcommunity.ultralytics.com&logo=discourse&label=Forums&color=blue)](https://community.ultralytics.com)
@@ -64,7 +63,7 @@ Package: https://pub.dev/packages/ultralytics_yolo
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.8.3
+  ultralytics_yolo: ^0.9.0
 ```
 
 ```bash
@@ -357,7 +356,7 @@ This repository provides:
 - Optimized for iOS performance
 
 > [!NOTE]
-> On iOS this plugin is built on the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app) (`import UltralyticsYOLO`) — the same inference core used by the native iOS app — so both stay in sync from a single source of truth. The plugin's iOS sources (`ios/ultralytics_yolo/`) hold only the Flutter bridge and the camera/view components, and ship for both Swift Package Manager and CocoaPods.
+> On iOS this plugin is built on the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app) (`import UltralyticsYOLO`) — the same inference core used by the native iOS app — so both stay in sync from a single source of truth. The plugin's iOS sources (`ios/ultralytics_yolo/`) hold only the Flutter bridge and the camera/view components, and build with Swift Package Manager.
 
 ## 📮 Contact
 
