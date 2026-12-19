@@ -214,16 +214,18 @@ silicon, then zip the `.aimodel` directory, keeping it as the top-level entry:
 from ultralytics import YOLO
 
 # Use 224 for classification and 640 for every other mobile task. Do not pass nms=False for Core AI.
+# Choose one export. All three write yolo26n.aimodel.
 YOLO("yolo26n.pt").export(format="coreai", quantize=16, imgsz=640)  # FP16, as the official assets
 # ultralytics>=8.4.249: INT8 weights, or INT8 weights and activations calibrated on a dataset
 YOLO("yolo26n.pt").export(format="coreai", quantize="w8a16", imgsz=640)
 YOLO("yolo26n.pt").export(format="coreai", quantize=8, data="coco128.yaml", imgsz=640)
 ```
 
-With `UltralyticsYOLO` 8.9.25 or later on an iPhone 17 Pro with iOS 27.2.1, every Core AI precision of YOLO26n was
-faster end to end than the official Core ML assets for all seven tasks. INT8 was the fastest, for example 2.35 against
-3.17 ms for detection and 3.76 against 4.56 ms for depth. FP16 Core AI assets are twice the download of the Core ML
-assets, while W8A16 and INT8 are about the same size, and CPU-only inference is slower with Core AI. Read the
+With hardware acceleration in the native `UltralyticsYOLO` 8.9.25 SDK on an iPhone 17 Pro with iOS 27.2.1, all three
+tested Core AI precisions of YOLO26n were faster end to end than the official Core ML assets for all seven tasks.
+INT8 was fastest except for classification, where W8A16 won. INT8 took 2.35 against 3.17 ms for detection and 3.76
+against 4.56 ms for depth. FP16 Core AI assets are twice the download of the Core ML assets, while W8A16 and INT8
+are about the same size. On CPU alone in iOS 27.0, Core AI FP16 was slower except for classification. Read the
 [yolo-ios-app performance record](https://github.com/ultralytics/yolo-ios-app/blob/main/docs/performance.md) for the
 trade-offs before opting in.
 
