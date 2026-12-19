@@ -32,7 +32,7 @@ flutter pub get
 
 ### iOS Configuration
 
-The plugin ships for **both Swift Package Manager and CocoaPods**, so it works whichever build system your app uses — no plugin-specific setup is required either way. CocoaPods is Flutter's default; opt into Swift Package Manager with `flutter config --enable-swift-package-manager`. On iOS the YOLO inference core is the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), resolved automatically by whichever build system is active.
+The plugin ships for **both Swift Package Manager and CocoaPods**, so it works whichever build system your app uses — no plugin-specific setup is required either way. CocoaPods is Flutter's default; opt into Swift Package Manager with `flutter config --enable-swift-package-manager`, which we recommend: CocoaPods trunk stopped accepting releases in December 2026, so CocoaPods builds stay on UltralyticsYOLO 8.9.24, while Swift Package Manager builds get current releases such as 8.9.25, with faster Core AI decoding. On iOS the YOLO inference core is the shared [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), resolved automatically by whichever build system is active.
 
 #### 1. Update iOS Deployment Target
 
