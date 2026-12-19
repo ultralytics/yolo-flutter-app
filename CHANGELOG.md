@@ -1,11 +1,9 @@
 ## 0.9.0
 
-- **Breaking**: iOS apps build the plugin with Swift Package Manager only, Flutter's default since 3.44; the plugin
-  requires Flutter 3.47 or later. CocoaPods trunk stopped accepting releases in December 2026, and its last
-  UltralyticsYOLO pod is 8.9.24. Apps that turned Swift Package Manager off get a Flutter error until they run
-  `flutter config --enable-swift-package-manager` and remove any `enable-swift-package-manager: false` from their
-  `pubspec.yaml`. Apps that must stay on CocoaPods can pin `ultralytics_yolo: 0.8.3`, the last version with CocoaPods
-  support.
+- **Breaking**: iOS builds use Swift Package Manager only, Flutter's default; CocoaPods is no longer supported because
+  its trunk stopped accepting releases in December 2026. If you turned Swift Package Manager off, run
+  `flutter config --enable-swift-package-manager` and remove `enable-swift-package-manager: false` from your
+  `pubspec.yaml`. Apps that must stay on CocoaPods can pin `ultralytics_yolo: 0.8.3`.
 
 ## 0.8.3
 
