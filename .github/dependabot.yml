@@ -2,7 +2,8 @@
 
 # Dependabot for package version updates: one grouped PR per ecosystem each week, so the plugin and the example app stay
 # on the latest releases of every dependency. The automerge label has ultralytics/actions github-report merge each PR
-# once its checks pass.
+# once its checks pass; it already merges GitHub Actions updates. The iOS package needs no entry: Package.swift accepts
+# every UltralyticsYOLO 8.x release.
 # https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
 
 version: 2
@@ -36,23 +37,11 @@ updates:
       - dependencies
       - automerge # merged by ultralytics/actions github-report once CI passes
 
-  - package-ecosystem: swift
-    directory: "/ios/ultralytics_yolo"
-    schedule:
-      interval: weekly
-      time: "04:00"
-    labels:
-      - dependencies
-      - automerge # merged by ultralytics/actions github-report once CI passes
-
   - package-ecosystem: github-actions
     directory: "/.github/workflows"
     schedule:
       interval: weekly
       time: "04:00"
-    groups:
-      github-actions:
-        patterns: ["*"]
+    open-pull-requests-limit: 3
     labels:
       - dependencies
-      - automerge # merged by ultralytics/actions github-report once CI passes

@@ -2,6 +2,7 @@
 
 - **Performance**: Android uses LiteRT 2.5.0 (from 2.3.0) and CameraX 1.7.0, with the other Android libraries at their
   latest releases. CameraX 1.7 needs Android Gradle Plugin 8.9.1 or later and compileSdk 36, Flutter's defaults.
+  LiteRT no longer pulls in Play asset delivery and WorkManager, so the plugin's WorkManager R8 rules are gone.
 - **Fix**: The plugin builds with Flutter's built-in Kotlin, so Flutter no longer warns that it applies the Kotlin
   Gradle Plugin.
 
