@@ -1,7 +1,8 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
 # Dependabot for package version updates: one grouped PR per ecosystem each week, so the plugin and the example app stay
-# on the latest releases of every dependency.
+# on the latest releases of every dependency. The automerge label has ultralytics/actions github-report merge each PR
+# once its checks pass.
 # https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
 
 version: 2
@@ -16,6 +17,7 @@ updates:
         patterns: ["*"]
     labels:
       - dependencies
+      - automerge # merged by ultralytics/actions github-report once CI passes
 
   - package-ecosystem: gradle # dependencies, Android Gradle Plugin, Kotlin and the Gradle wrapper
     directories: ["/android", "/example/android"]
@@ -32,6 +34,7 @@ updates:
         versions: [">=1.19.0"]
     labels:
       - dependencies
+      - automerge # merged by ultralytics/actions github-report once CI passes
 
   - package-ecosystem: swift
     directory: "/ios/ultralytics_yolo"
@@ -40,6 +43,7 @@ updates:
       time: "04:00"
     labels:
       - dependencies
+      - automerge # merged by ultralytics/actions github-report once CI passes
 
   - package-ecosystem: github-actions
     directory: "/.github/workflows"
@@ -51,3 +55,4 @@ updates:
         patterns: ["*"]
     labels:
       - dependencies
+      - automerge # merged by ultralytics/actions github-report once CI passes
