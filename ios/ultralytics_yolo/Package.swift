@@ -18,8 +18,9 @@ let package = Package(
   dependencies: [
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     // Shared YOLO inference core, the single source of truth for iOS (https://github.com/ultralytics/yolo-ios-app).
-    // Mirrors the CocoaPods `s.dependency 'UltralyticsYOLO', '>= 8.9.24', '< 9.0'` range in the podspec.
-    .package(url: "https://github.com/ultralytics/yolo-ios-app.git", "8.9.24"..<"9.0.0"),
+    // 8.9.25 decodes Core AI segment, semantic, pose and OBB outputs faster. CocoaPods trunk is read-only since
+    // December 2026, so the podspec keeps 8.9.24, the last UltralyticsYOLO pod.
+    .package(url: "https://github.com/ultralytics/yolo-ios-app.git", "8.9.25"..<"9.0.0"),
   ],
   targets: [
     .target(

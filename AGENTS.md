@@ -40,7 +40,7 @@ Run example commands from `example/` after `flutter pub get` there. `analysis_op
 
 - Dart API and model resolution → `lib/`.
 - Android inference and platform channels → `android/src/main/`.
-- iOS bridge and camera view → `ios/ultralytics_yolo/Sources/ultralytics_yolo/`; iOS inference lives in the `UltralyticsYOLO` package (yolo-ios-app), whose version range must match in `ios/ultralytics_yolo/Package.swift` and `ios/ultralytics_yolo.podspec`.
+- iOS bridge and camera view → `ios/ultralytics_yolo/Sources/ultralytics_yolo/`; iOS inference lives in the `UltralyticsYOLO` package (yolo-ios-app). Bump its floor in `ios/ultralytics_yolo/Package.swift`; `ios/ultralytics_yolo.podspec` stays at `>= 8.9.24`, the last UltralyticsYOLO pod, because CocoaPods trunk is read-only since December 2026.
 - Example app → `example/`; asset export and packaging → `scripts/`; native performance decisions → `doc/performance.md`.
 
 ## Conventions
