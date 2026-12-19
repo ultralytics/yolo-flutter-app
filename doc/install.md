@@ -32,7 +32,7 @@ flutter pub get
 
 ### iOS Configuration
 
-The plugin builds with **Swift Package Manager**, Flutter's default for iOS, and pulls in the shared YOLO inference core, the [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), automatically. CocoaPods is not supported: if you turned Swift Package Manager off, turn it back on with `flutter config --enable-swift-package-manager`.
+The plugin builds with **Swift Package Manager**, Flutter's default for iOS, and pulls in the shared YOLO inference core, the [`UltralyticsYOLO` Swift package](https://github.com/ultralytics/yolo-ios-app), automatically. CocoaPods is not supported: if you turned Swift Package Manager off, turn it back on with `flutter config --enable-swift-package-manager`, and remove any `enable-swift-package-manager: false` under `flutter: config:` in your app's `pubspec.yaml`. Apps that must stay on CocoaPods can pin `ultralytics_yolo: 0.8.3`, the last version with CocoaPods support.
 
 #### 1. Update iOS Deployment Target
 

@@ -23,7 +23,7 @@ flutter run
 Make sure:
 
 - the app's deployment target is `15.0` or higher with Xcode 27 (older toolchains support `13.0`)
-- Swift Package Manager is enabled (Flutter's default; `flutter config --enable-swift-package-manager` turns it back on)
+- Swift Package Manager is enabled (Flutter's default; `flutter config --enable-swift-package-manager` turns it back on, and your app's `pubspec.yaml` must not set `enable-swift-package-manager: false` under `flutter: config:`). CocoaPods is not supported since 0.9.0; 0.8.3 is the last version with CocoaPods support
 - the app was fully restarted after adding the plugin
 
 ### Android SDK / API errors
