@@ -18,6 +18,9 @@ def hasReleaseSigning = keystoreProperties["storeFile"] &&
 // Opt in for on-device NPU testing with the ENABLE_QNN env var (reliable through the `flutter` CLI) or a -Pqnn
 // Gradle property, e.g.:  ENABLE_QNN=1 flutter build appbundle --release
 def qnnEnabled = project.hasProperty("qnn") || (System.getenv("ENABLE_QNN") in ["1", "true", "TRUE", "yes"])
+// LiteRT NPU dispatch runtimes (Qualcomm, MediaTek, Google Tensor) are optional and OFF by default too. Opt in with the
+// ENABLE_NPU env var or a -Pnpu Gradle property; the plugin then tries the NPU before the GPU for .tflite models.
+def npuEnabled = project.hasProperty("npu") || (System.getenv("ENABLE_NPU") in ["1", "true", "TRUE", "yes"])
 
 kotlin {
     compilerOptions {
@@ -73,7 +76,7 @@ android {
     // it is off by default — the standard release then packs native libs compressed.
     packagingOptions {
         jniLibs {
-            useLegacyPackaging = qnnEnabled
+            useLegacyPackaging = qnnEnabled || npuEnabled
         }
     }
 }
@@ -93,6 +96,12 @@ dependencies {
         // and fails QnnDevice_create with INVALID_CONFIG. Ultralytics QNN exports are compiled by the QAIRT that
         // onnxruntime-qnn bundles (2.51 in 2.7), and a context binary needs a runtime at least as new as its compiler.
         implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
+    }
+    if (npuEnabled) {
+        implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
+        implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
+        implementation("com.google.ai.edge.litert:litert-npu-runtime-google-tensor:2.5.0")
+        implementation("com.qualcomm.qti:qnn-runtime:2.53.0") // the QAIRT LiteRT 2.5.0 is built against
     }
 }
 

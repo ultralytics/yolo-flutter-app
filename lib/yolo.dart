@@ -63,8 +63,9 @@ class YOLO {
 
   /// Whether to use hardware-accelerated inference.
   ///
-  /// On Android, this requests the LiteRT GPU accelerator, with automatic
-  /// fallback to CPU when the model can't compile on the GPU.
+  /// On Android, this requests the LiteRT NPU when the app packages LiteRT's
+  /// runtime for the device's NPU and the whole model compiles for it, then the
+  /// GPU, with automatic fallback to CPU when the model can't compile on the GPU.
   /// On iOS, this enables hardware-accelerated inference: Core ML on the Neural Engine + CPU (iOS 16+), or an opt-in
   /// Core AI `.aimodel` across the Neural Engine, GPU and CPU (iOS 27+); when false, inference is pinned to CPU only.
   ///

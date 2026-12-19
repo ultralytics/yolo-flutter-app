@@ -368,7 +368,7 @@ final yolo = YOLO(
 );
 ```
 
-On Android, inference runs on LiteRT 2.x with an automatic **GPU → CPU accelerator ladder**: with `useGpu: true` the plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU. (iOS uses Core ML.)
+On Android, inference runs on LiteRT 2.x with an automatic **NPU → GPU → CPU accelerator ladder**: with `useGpu: true` the plugin compiles the whole model for the NPU when the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op compiles for it, otherwise for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU. (iOS uses Core ML.)
 
 The official YOLO26 Android assets (w8a32 LiteRT) compile on the LiteRT GPU path on supported devices, though GPU coverage still depends on the device driver and graph. For example, a Galaxy S26 compiles the official `yolo26n_w8a32.tflite` fully with the OpenCL delegate (`Replacing 414 out of 414 node(s) with delegate (LITERT_CL)`) and takes 15.9 ms per image (11.5 ms inference). Always confirm delegate placement with device logs instead of assuming a quantization format implies CPU or GPU.
 
@@ -431,7 +431,7 @@ Measure:
 - Start with `yolo26n`.
 - Prefer metadata-carrying official models or exports.
 - Cap streaming frame rate before trying to micro-optimize code.
-- On Android, keep `useGpu: true` for the automatic LiteRT GPU -> CPU ladder, and verify actual delegate placement on target devices.
+- On Android, keep `useGpu: true` for the automatic LiteRT NPU -> GPU -> CPU ladder, and verify actual delegate placement on target devices.
 - Benchmark the actual export you plan to ship.
 
 ## Performance Record
@@ -525,16 +525,15 @@ The app UI correctly showed the resolver failure. To validate the camera/inferen
 
 - Android official assets: YOLO26 w8a32 `.tflite`, `n/s/m/l/x`, detect/segment/semantic/depth/classify/pose/OBB, hosted on `ultralytics/yolo-flutter-app` release `v0.7.0`.
 - Android export settings: `quantize=w8a32` (int8 weights, FP32 activations — dynamic-range, no calibration), `nms=False, end2end=False` (equivalent to `nms=None` with Ultralytics >=8.4.142); classify `imgsz=224`, all other tasks `imgsz=640`.
-- Android runtime: LiteRT 2.x with GPU -> CPU accelerator fallback.
+- Android runtime: LiteRT 2.x with NPU -> GPU -> CPU accelerator fallback (the NPU only when the app packages LiteRT's NPU runtime).
 - Example UI: controls expose all seven tasks and all five model sizes; model changes use one modal loading overlay for downloads and native model reloads.
 - Bundled models: local/release builds fetch the seven `yolo26n` nano models into `example/assets/models/` at build time (gitignored, not committed; skipped under CI), so nano tasks work offline with no first-run download; larger sizes download on demand.
 - iOS runtime: with `useGpu: true` (the default) on iOS 16+, Core ML is pinned to `.cpuAndNeuralEngine` (Neural Engine + CPU), not `.all` - avoids GPU contention with the live preview/overlay compositing. iOS 15 and earlier use `.all`; `useGpu: false` pins to `.cpuOnly`.
 
 ### Open Levers
 
-- **LiteRT NPU tier:** the measured LiteRT NPU path (FP32 exports compiled on the device on Qualcomm and MediaTek, AOT on
-  Exynos) needs a reliable placement signal before it can ship: LiteRT 2.3's Kotlin API reports an NPU compile even when
-  the graph silently runs on the GPU.
+- **LiteRT NPU tier:** measure NPU latency and output parity against the GPU on Snapdragon and Dimensity phones. LiteRT
+  2.5's `isNonCpuFullyAccelerated()` confirms a model runs fully on the NPU; Samsung's NPU runtime isn't on Maven yet.
 - **Camera preset tuning:** Measure CameraX target resolution and analyzer throughput separately from model processing.
 - **Frame-rate policy:** Explore explicit camera frame duration / analyzer throttling for latency vs. thermal tradeoffs.
 - **iOS post-processing port:** The iOS SDK further reduced segment/semantic decode with raw `MLMultiArray` pointer reads and `[Float]` mask coefficients (yolo-ios-app PR #246); mirror any remaining hot-loop `NSNumber` reads in the plugin's `ios/ultralytics_yolo/Sources/ultralytics_yolo/*.swift` if profiling shows them.
