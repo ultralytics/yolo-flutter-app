@@ -1,3 +1,9 @@
+## 0.9.1
+
+- **Fix**: Android release builds made with Android Gradle Plugin 9 no longer crash at startup with
+  `Failed to create an instance of class androidx.work.impl.WorkDatabase`. R8 removed constructors that WorkManager,
+  which LiteRT pulls in through Play asset delivery, calls by reflection; the plugin's consumer R8 rules now keep them.
+
 ## 0.9.0
 
 - **Breaking**: iOS builds use Swift Package Manager only, Flutter's default; CocoaPods is no longer supported because
