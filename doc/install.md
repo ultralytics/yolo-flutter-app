@@ -175,7 +175,7 @@ iOS inference runs on Core ML, which automatically uses the Neural Engine and GP
 
 ### Android Optimization
 
-Android inference runs on LiteRT 2.x via `CompiledModel`, which automatically tries a GPU → CPU accelerator ladder. Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. Confirm actual delegate placement from device logs. non-end-to-end exports are still useful for GPU benchmarking (the GPU delegate runs them in FP16):
+Android inference runs on LiteRT 2.x via `CompiledModel`, which automatically tries an NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. Confirm actual delegate placement from device logs. non-end-to-end exports are still useful for GPU benchmarking (the GPU delegate runs them in FP16):
 
 ```python
 # Requires ultralytics>=8.4.142
@@ -185,7 +185,7 @@ YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
-Keep `useGpu: true` for the automatic LiteRT GPU -> CPU ladder. See the [Performance Guide](performance.md) for the current device results.
+Keep `useGpu: true` for the automatic LiteRT NPU -> GPU -> CPU ladder. See the [Performance Guide](performance.md) for the current device results.
 
 You can also restrict native ABIs:
 
@@ -213,7 +213,7 @@ android {
 - Optimize model size vs accuracy trade-offs
 - Enable ProGuard/R8 code shrinking (the plugin's consumer rules keep LiteRT classes automatically)
 - Test memory usage under load
-- On Android, keep `useGpu: true` for the LiteRT GPU -> CPU ladder and verify delegate placement on target devices
+- On Android, keep `useGpu: true` for the LiteRT NPU -> GPU -> CPU ladder and verify delegate placement on target devices
 
 ## 📋 Requirements Summary
 

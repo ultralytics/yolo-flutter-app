@@ -221,7 +221,7 @@ uv run python scripts/export-tflite-models.py --verify
 
 使用 `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` 替换现有 `.tflite` 资产。QNN 使用 Ultralytics 按相同的任务 `imgsz` 导出；Core ML 资产由 `../yolo-ios-app/scripts/export-models.py` 生成，并替换 iOS `v8.3.0` release 上的现有资产。所有移动端资产的固定输入尺寸统一为：分类任务 224 × 224，其余任务 640 × 640。
 
-Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 GPU -> CPU 加速器降级链。w8a32 资产作为官方下载产物（最小的可在 GPU 上编译的 litert 格式）；在受支持的设备上，GPU delegate 会编译整个计算图，否则回退到 CPU。GPU 覆盖仍取决于设备驱动和计算图，因此请在目标硬件上确认 delegate 的放置（GPU delegate 以 FP16 运行计算图）：
+Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（仅当应用打包了 LiteRT 的 NPU 运行时才使用 NPU）。w8a32 资产作为官方下载产物（最小的可在 GPU 上编译的 litert 格式）；在受支持的设备上，GPU delegate 会编译整个计算图，否则回退到 CPU。GPU 覆盖仍取决于设备驱动和计算图，因此请在目标硬件上确认 delegate 的放置（GPU delegate 以 FP16 运行计算图）：
 
 ```python
 # Requires ultralytics>=8.4.142

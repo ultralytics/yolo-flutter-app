@@ -431,7 +431,7 @@ Measure:
 - Start with `yolo26n`.
 - Prefer metadata-carrying official models or exports.
 - Cap streaming frame rate before trying to micro-optimize code.
-- On Android, keep `useGpu: true` for the automatic LiteRT GPU -> CPU ladder, and verify actual delegate placement on target devices.
+- On Android, keep `useGpu: true` for the automatic LiteRT NPU -> GPU -> CPU ladder, and verify actual delegate placement on target devices.
 - Benchmark the actual export you plan to ship.
 
 ## Performance Record
@@ -525,16 +525,15 @@ The app UI correctly showed the resolver failure. To validate the camera/inferen
 
 - Android official assets: YOLO26 w8a32 `.tflite`, `n/s/m/l/x`, detect/segment/semantic/depth/classify/pose/OBB, hosted on `ultralytics/yolo-flutter-app` release `v0.7.0`.
 - Android export settings: `quantize=w8a32` (int8 weights, FP32 activations — dynamic-range, no calibration), `nms=False, end2end=False` (equivalent to `nms=None` with Ultralytics >=8.4.142); classify `imgsz=224`, all other tasks `imgsz=640`.
-- Android runtime: LiteRT 2.x with GPU -> CPU accelerator fallback.
+- Android runtime: LiteRT 2.x with NPU -> GPU -> CPU accelerator fallback (the NPU only when the app packages LiteRT's NPU runtime).
 - Example UI: controls expose all seven tasks and all five model sizes; model changes use one modal loading overlay for downloads and native model reloads.
 - Bundled models: local/release builds fetch the seven `yolo26n` nano models into `example/assets/models/` at build time (gitignored, not committed; skipped under CI), so nano tasks work offline with no first-run download; larger sizes download on demand.
 - iOS runtime: with `useGpu: true` (the default) on iOS 16+, Core ML is pinned to `.cpuAndNeuralEngine` (Neural Engine + CPU), not `.all` - avoids GPU contention with the live preview/overlay compositing. iOS 15 and earlier use `.all`; `useGpu: false` pins to `.cpuOnly`.
 
 ### Open Levers
 
-- **LiteRT NPU tier:** the measured LiteRT NPU path (FP32 exports compiled on the device on Qualcomm and MediaTek, AOT on
-  Exynos) needs a reliable placement signal before it can ship: LiteRT 2.3's Kotlin API reports an NPU compile even when
-  the graph silently runs on the GPU.
+- **LiteRT NPU tier:** measure NPU latency and output parity against the GPU on Snapdragon and Dimensity phones. LiteRT
+  2.5's `isNonCpuFullyAccelerated()` confirms a model runs fully on the NPU; Samsung's NPU runtime isn't on Maven yet.
 - **Camera preset tuning:** Measure CameraX target resolution and analyzer throughput separately from model processing.
 - **Frame-rate policy:** Explore explicit camera frame duration / analyzer throttling for latency vs. thermal tradeoffs.
 - **iOS post-processing port:** The iOS SDK further reduced segment/semantic decode with raw `MLMultiArray` pointer reads and `[Float]` mask coefficients (yolo-ios-app PR #246); mirror any remaining hot-loop `NSNumber` reads in the plugin's `ios/ultralytics_yolo/Sources/ultralytics_yolo/*.swift` if profiling shows them.

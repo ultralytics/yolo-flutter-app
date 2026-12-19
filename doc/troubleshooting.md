@@ -145,7 +145,7 @@ await controller.setThresholds(
 
 ### Android detections run slow / not on GPU
 
-Android inference runs on LiteRT 2.x with an automatic GPU → CPU accelerator ladder. Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. To compare GPU FP16 throughput, export a non-end-to-end LiteRT model:
+Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. To compare GPU FP16 throughput, export a non-end-to-end LiteRT model:
 
 ```python
 # Requires ultralytics>=8.4.142

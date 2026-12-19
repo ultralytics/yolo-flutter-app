@@ -20,7 +20,7 @@ import kotlin.math.sqrt
  * whole model compiles for it, then the GPU (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a
  * non-end2end fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model
  * (e.g. int8 or end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
- * accelerator, so a model either runs fully on GPU or fully on CPU - no per-op fragmentation.
+ * accelerator, and an NPU compile is kept only when every op runs on the NPU, so a model runs fully on one accelerator.
  *
  * Input tensor name is `images` for legacy onnx2tf exports and `args_0` for litert-torch (`format=litert`) exports;
  * outputs can be `output_0`, `output_1`, ... for litert-torch, `output0`, `output1`, ... for current Ultralytics
