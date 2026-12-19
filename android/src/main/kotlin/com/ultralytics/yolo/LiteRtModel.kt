@@ -16,9 +16,10 @@ import kotlin.math.sqrt
  * Wraps a LiteRT 2.x [CompiledModel] behind a simple float-in / float-out API so the predictors don't deal with
  * [TensorBuffer]s or the accelerator framework directly.
  *
- * Accelerator ladder: GPU first (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a non-end2end
- * fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model (e.g. int8 or
- * end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
+ * Accelerator ladder: the NPU first when the app packages LiteRT's dispatch library for the device's SoC vendor and the
+ * whole model compiles for it, then the GPU (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a
+ * non-end2end fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model
+ * (e.g. int8 or end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
  * accelerator, so a model either runs fully on GPU or fully on CPU - no per-op fragmentation.
  *
  * Input tensor name is `images` for legacy onnx2tf exports and `args_0` for litert-torch (`format=litert`) exports;
@@ -54,7 +55,7 @@ class LiteRtModel(
     /** True when the model input is NCHW `[1,3,H,W]` (litert-torch) rather than NHWC `[1,H,W,3]` (legacy onnx2tf). */
     override val inputUsesNchw: Boolean
 
-    /** Accelerator actually in use after the ladder resolves: "GPU" or "CPU". */
+    /** Accelerator actually in use after the ladder resolves: "NPU", "GPU" or "CPU". */
     override val accelerator: String
 
     /**
@@ -133,7 +134,7 @@ class LiteRtModel(
         val compiled = if (accelerator == Accelerator.NPU) {
             CompiledModel.create(modelPath, options, npuEnvironment(context)!!).also {
                 // Options(NPU) lets ops the vendor compiler rejects run on the CPU; the GPU runs a whole model faster.
-                if (!it.isNonCpuFullyAccelerated()) {
+                if (!runCatching { it.isNonCpuFullyAccelerated() }.getOrDefault(false)) {
                     it.close()
                     throw IllegalStateException("model is not fully on the NPU")
                 }
@@ -141,12 +142,13 @@ class LiteRtModel(
         } else {
             CompiledModel.create(modelPath, options)
         }
-        val inputs: List<TensorBuffer>
+        var inputs: List<TensorBuffer> = emptyList()
         val outputs: List<TensorBuffer>
         try {
             inputs = compiled.createInputBuffers()
             outputs = compiled.createOutputBuffers()
         } catch (e: Throwable) {
+            closeBuffers(inputs, emptyList())
             runCatching { compiled.close() }
             throw e
         }
@@ -258,11 +260,12 @@ class LiteRtModel(
         fun npuEnvironment(context: android.content.Context): Environment? {
             if (!npuEnvResolved) {
                 npuEnvResolved = true
-                val vendor = when (if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MANUFACTURER else "") {
-                    "Qualcomm", "QTI" -> "Qualcomm"
-                    "Mediatek" -> "MediaTek"
-                    "Google" -> "GoogleTensor"
-                    "Samsung" -> "Samsung"
+                val soc = if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MANUFACTURER else ""
+                val vendor = when (soc.lowercase()) { // devices report e.g. "Mediatek" or "MediaTek"
+                    "qualcomm", "qti" -> "Qualcomm"
+                    "mediatek" -> "MediaTek"
+                    "google" -> "GoogleTensor"
+                    "samsung" -> "Samsung"
                     else -> null
                 }
                 val libDir = java.io.File(context.applicationInfo.nativeLibraryDir)
