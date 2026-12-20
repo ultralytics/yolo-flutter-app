@@ -15,8 +15,9 @@ def hasReleaseSigning = keystoreProperties["storeFile"] &&
     (keystoreProperties["storePassword"] ?: System.getenv("ANDROID_STORE_PASSWORD"))
 
 // ONNX Runtime QNN support for context-binary ONNX models (*_qnn.onnx) is optional and OFF by default.
-// Opt in for on-device QNN testing with the ENABLE_QNN env var (reliable through the `flutter` CLI) or a -Pqnn
-// Gradle property, e.g.:  ENABLE_QNN=1 flutter build appbundle --release
+// Opt in for on-device APK / `flutter run` / integration_test QNN testing (which also bundles LiteRT's Qualcomm
+// runtime into `:app` since direct APKs omit `:qualcomm_npu`) with ENABLE_QNN or -Pqnn:
+//   ENABLE_QNN=1 flutter build apk --release
 def qnnEnabled = project.hasProperty("qnn") || (System.getenv("ENABLE_QNN") in ["1", "true", "TRUE", "yes"])
 
 kotlin {
@@ -41,10 +42,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        ndk {
-            // LiteRT NPU runtimes are arm64-v8a only, and bundletool requires ABI parity across dynamic features.
-            // Keep x86_64 when explicitly targeting an x86_64 emulator (e.g. CI launch smoke test).
-            abiFilters((project.findProperty("target-platform") == "android-x64") ? "x86_64" : "arm64-v8a")
+        if (!splits.abi.enable) {
+            ndk {
+                // LiteRT NPU runtimes are arm64-v8a only, and bundletool requires ABI parity across dynamic features.
+                // Clear Flutter's default ABI set and keep x86_64 when explicitly targeting an x86_64 emulator (CI).
+                abiFilters.clear()
+                abiFilters.add((project.findProperty("target-platform") == "android-x64") ? "x86_64" : "arm64-v8a")
+            }
         }
     }
 
@@ -75,14 +79,9 @@ android {
 
     // LiteRT's NPU runtimes (and QNN) load vendor libraries (e.g. Hexagon DSP Skel libraries via ADSP_LIBRARY_PATH)
     // by filesystem path, so they must be extracted to nativeLibraryDir rather than mmapped out of the APK.
-    // LiteRT NPU runtimes are arm64-v8a only and bundletool requires ABI parity across dynamic feature modules, so
-    // exclude other ABIs unless explicitly targeting an x86_64 emulator (e.g. CI launch smoke test).
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            if (project.findProperty("target-platform") != "android-x64") {
-                excludes += ["lib/armeabi-v7a/**", "lib/x86_64/**", "lib/x86/**"]
-            }
             if (qnnEnabled) {
                 excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so", "**/libQnnHtpV85*.so"]
             }

@@ -1,3 +1,12 @@
+## 0.9.4
+
+- **Performance**: Deliver the Snapdragon NPU runtime (`litert-npu-runtime-qualcomm` and `qnn-runtime`) via an
+  install-time Play Feature Delivery module (`:qualcomm_npu`) targeted to supported Snapdragon SoCs, cutting Play Store
+  download size on Pixel, Galaxy Exynos, MediaTek, and other non-Snapdragon devices from 111 MB to 33.7 MB while
+  keeping full 7-task NPU acceleration on Snapdragon and MediaTek phones.
+- **Fix**: Remove local NPU export monkey-patches from `scripts/export-tflite-models.py` and require
+  `ultralytics>=8.4.251`, which includes all LiteRT INT8 NPU fixes and task calibration defaults upstream.
+
 ## 0.9.3
 
 - **Performance**: Official Android YOLO26 assets switch to static INT8 (`*_int8.tflite` on `v0.7.0`, cache

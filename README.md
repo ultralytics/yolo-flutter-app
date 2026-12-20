@@ -63,7 +63,7 @@ Package: https://pub.dev/packages/ultralytics_yolo
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.9.3
+  ultralytics_yolo: ^0.9.4
 ```
 
 ```bash
@@ -197,7 +197,7 @@ final yolo = YOLO(
 );
 ```
 
-Without the Gradle opt-in, loading a `_qnn.onnx` model fails with a clear error and TFLite models are unaffected. The bundled example app omits `onnxruntime-android-qnn` by default, so build it with `ENABLE_QNN=1` (e.g. `ENABLE_QNN=1 flutter run --release`) to test `_qnn.onnx` models on a device. For standard `.tflite` models, the example app already packages LiteRT's Snapdragon and MediaTek NPU runtimes (see the [`useGpu` guide](doc/use_gpu_feature.md#android)).
+Without the Gradle opt-in, loading a `_qnn.onnx` model fails with a clear error and TFLite models are unaffected. The bundled example app omits `onnxruntime-android-qnn` by default, so build it with `ENABLE_QNN=1` (e.g. `ENABLE_QNN=1 flutter run --release`) to test `_qnn.onnx` models on a device. For standard `.tflite` models, the example app packages MediaTek's NPU runtime in the base module and delivers Snapdragon's via the `:qualcomm_npu` Play Feature Delivery module (use `ENABLE_QNN=1` to include Snapdragon's LiteRT NPU runtime in direct APK/`flutter run` builds too; see the [`useGpu` guide](doc/use_gpu_feature.md#android)).
 See the [performance guide](doc/performance.md) for measured CPU/GPU/NPU numbers and tuning notes.
 
 ## 🧭 Official vs. Custom
