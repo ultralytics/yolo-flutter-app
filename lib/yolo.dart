@@ -38,6 +38,7 @@ class YOLO {
   late final String _instanceId;
   late final MethodChannel _channel;
   bool _isInitialized = false;
+  Future<void>? _resolving;
   int _disposals = 0;
 
   /// The unique instance ID for this YOLO instance
@@ -121,9 +122,13 @@ class YOLO {
 
   YOLOTask? get resolvedTask => _resolvedModel?.task ?? task;
 
-  Future<YOLOResolvedModel> _ensureResolved() async {
-    final resolvedModel = _resolvedModel;
-    if (resolvedModel != null) return resolvedModel;
+  // Concurrent loads must share one download and one native instance registration.
+  Future<void> _ensureResolved() => _resolving ??= _resolve().whenComplete(() {
+    _resolving = null;
+  });
+
+  Future<void> _resolve() async {
+    if (_resolvedModel != null) return;
 
     final nextResolvedModel = await YOLOModelResolver.resolve(
       modelPath: modelPath,
@@ -145,7 +150,6 @@ class YOLO {
       instanceId: _instanceId,
       task: nextResolvedModel.task,
     );
-    return nextResolvedModel;
   }
 
   void setViewId(int viewId) {
@@ -198,22 +202,17 @@ class YOLO {
     // Disposed while the model was resolving (e.g. downloading): don't load it natively.
     if (disposals != _disposals) return false;
     final success = await _modelManager!.loadModel();
-    if (success) {
-      _isInitialized = true;
-    }
+    if (disposals != _disposals) return false;
+    if (success) _isInitialized = true;
     return success;
   }
 
   Future<void> predictorInstance() async {
-    if (!_isInitialized) {
-      final success = await loadModel();
-      if (!success) {
-        throw ModelNotLoadedException(
-          'Model failed to load. Cannot perform inference.',
-        );
-      }
+    if (!_isInitialized && !await loadModel()) {
+      throw ModelNotLoadedException(
+        'Model failed to load. Cannot perform inference.',
+      );
     }
-    await _modelManager!.predictorInstance();
   }
 
   /// Runs inference on a single image.
@@ -247,14 +246,7 @@ class YOLO {
     double? confidenceThreshold,
     double? iouThreshold,
   }) async {
-    if (!_isInitialized) {
-      final success = await loadModel();
-      if (!success) {
-        throw ModelNotLoadedException(
-          'Model failed to load. Cannot perform inference.',
-        );
-      }
-    }
+    if (!_isInitialized) await predictorInstance();
     return await _inference!.predict(
       imageBytes,
       confidenceThreshold: confidenceThreshold,
@@ -375,8 +367,8 @@ class YOLO {
 
   Future<void> dispose() async {
     _disposals++;
-    await _modelManager?.dispose();
-    YOLOInstanceManager.unregisterInstance(_instanceId);
     _isInitialized = false;
+    YOLOInstanceManager.unregisterInstance(_instanceId);
+    await _modelManager?.dispose();
   }
 }

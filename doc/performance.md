@@ -65,9 +65,9 @@ official `v0.7.0` assets (Ultralytics 8.4.188 exports). Backend order rotates be
 Native logs confirmed that every CPU row used [LiteRT](https://docs.ultralytics.com/integrations/litert) CPU/XNNPACK, every GPU row delegated the complete graph to LiteRT
 OpenCL (`LITERT_CL`), and every [QNN](https://docs.ultralytics.com/integrations/qnn) row used the Hexagon HTP backend. The LiteRT NPU column runs an FP32 export
 (`format=litert` without `quantize`) through `litert-npu-runtime-qualcomm` 2.3.0, which compiles it on the device; the
-first load includes that compile (about 0.3 s for `n`, up to 6 s for `x`). It was measured with a prototype NPU build of
-the plugin, which this release does not include. LiteRT reports an NPU compile even when it silently runs the graph on
-the GPU, so every NPU row was checked against the GPU time.
+first load includes that compile (about 0.3 s for `n`, up to 6 s for `x`). The prototype used LiteRT 2.3, which could
+report an NPU compile even when the graph ran on the GPU, so every NPU row was checked against the GPU time.
+The [opt-in NPU runtime](use_gpu_feature.md#android) now uses LiteRT 2.5's `isNonCpuFullyAccelerated()` check.
 
 ### Pixel 10 w8a32 LiteRT
 
@@ -532,8 +532,6 @@ The app UI correctly showed the resolver failure. To validate the camera/inferen
 
 ### Open Levers
 
-- **LiteRT NPU tier:** measure NPU latency and output parity against the GPU on Snapdragon and Dimensity phones. LiteRT
-  2.5's `isNonCpuFullyAccelerated()` confirms a model runs fully on the NPU; Samsung's NPU runtime isn't on Maven yet.
 - **Camera preset tuning:** Measure CameraX target resolution and analyzer throughput separately from model processing.
 - **Frame-rate policy:** Explore explicit camera frame duration / analyzer throttling for latency vs. thermal tradeoffs.
 - **iOS post-processing port:** The iOS SDK further reduced segment/semantic decode with raw `MLMultiArray` pointer reads and `[Float]` mask coefficients (yolo-ios-app PR #246); mirror any remaining hot-loop `NSNumber` reads in the plugin's `ios/ultralytics_yolo/Sources/ultralytics_yolo/*.swift` if profiling shows them.

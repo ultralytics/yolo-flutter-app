@@ -141,6 +141,22 @@ abstract class BasePredictor : Predictor {
     var cameraRotationDegrees: Int? = null
     var includeRawMaskData: Boolean = true
 
+    /** Release the compiled model if the task rejects its outputs or cannot allocate its input buffers. */
+    protected fun initModel(context: Context, modelPath: String, useGpu: Boolean, tag: String, init: (Int, Int) -> Unit) {
+        rtModel = InferenceModel.create(context, modelPath, useGpu, tag)
+        try {
+            val dims = rtModel.inputDims
+            val height = if (dims.size >= 4) dims[1] else 640
+            val width = if (dims.size >= 4) dims[2] else 640
+            inputSize = Size(width, height)
+            modelInputSize = width to height
+            init(width, height)
+        } catch (t: Throwable) {
+            rtModel.close()
+            throw t
+        }
+    }
+
     fun close() {
         if (isInterpreterInitialized()) {
             rtModel.close()

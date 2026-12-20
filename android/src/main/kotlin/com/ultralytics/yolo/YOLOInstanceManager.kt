@@ -27,11 +27,8 @@ class YOLOInstanceManager {
         return instances[instanceId]
     }
 
-    /**
-     * Registers the YOLO instance for [instanceId] (an existing one is kept). Its model compiles lazily; call
-     * [YOLO.predictorInstance] off the main thread to compile it now, since that can take seconds on an NPU.
-     */
-    fun loadModel(
+    /** Register before compiling so dispose can remove the instance even during a long NPU compile. */
+    suspend fun loadModel(
         instanceId: String,
         context: Context,
         modelPath: String,
@@ -39,16 +36,17 @@ class YOLOInstanceManager {
         useGpu: Boolean,
         numItemsThreshold: Int,
         classifierOptions: Map<String, Any>?
-    ): YOLO = instances.getOrPut(instanceId) {
-        YOLO(context, modelPath, task, emptyList(), useGpu, numItemsThreshold, classifierOptions)
-    }
-
-    /** Whether [yolo] is still the instance registered for [instanceId] (not disposed or replaced). */
-    fun isCurrent(instanceId: String, yolo: YOLO): Boolean = instances[instanceId] === yolo
-
-    /** Removes and closes [yolo] if it is still registered for [instanceId], e.g. after its model failed to load. */
-    suspend fun discard(instanceId: String, yolo: YOLO) {
-        if (instances.remove(instanceId, yolo)) close(yolo)
+    ) {
+        val yolo = instances.getOrPut(instanceId) {
+            YOLO(context, modelPath, task, emptyList(), useGpu, numItemsThreshold, classifierOptions)
+        }
+        try {
+            withContext(Dispatchers.IO) { yolo.predictorInstance() }
+        } catch (e: Throwable) {
+            if (instances.remove(instanceId, yolo)) close(yolo)
+            throw e
+        }
+        check(instances[instanceId] === yolo) { "Instance $instanceId was disposed while loading" }
     }
 
     /**

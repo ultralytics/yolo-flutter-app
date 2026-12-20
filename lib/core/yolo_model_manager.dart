@@ -198,7 +198,7 @@ class YOLOModelManager {
   final Map<String, dynamic>? _classifierOptions;
   int? _viewId;
 
-  bool _isInitialized = false;
+  Future<void>? _initialization;
 
   YOLOModelManager({
     required this._channel,
@@ -211,42 +211,25 @@ class YOLOModelManager {
     int? numItemsThreshold,
   }) : _numItemsThreshold = numItemsThreshold ?? 30;
 
-  Future<void> initializeInstance() async {
+  Future<void> initializeInstance() => _initialization ??= _createInstance();
+
+  Future<void> _createInstance() async {
+    if (_instanceId == 'default') return;
     try {
-      if (_instanceId != 'default') {
-        final defaultChannel = ChannelConfig.createSingleImageChannel();
-        await defaultChannel.invokeMethod('createInstance', {
-          'instanceId': _instanceId,
-        });
-      }
-      _isInitialized = true;
+      await ChannelConfig.createSingleImageChannel().invokeMethod(
+        'createInstance',
+        {'instanceId': _instanceId},
+      );
     } catch (e) {
+      _initialization = null;
       throw ModelLoadingException('Failed to initialize YOLO instance: $e');
     }
   }
 
-  Future<void> predictorInstance() async {
-    if (!_isInitialized) {
-      await initializeInstance();
-    }
-    final Map<String, dynamic> arguments = {};
-    if (_instanceId != 'default') {
-      arguments['instanceId'] = _instanceId;
-    }
-    try {
-      await _channel.invokeMethod('predictorInstance', arguments);
-    } catch (e) {
-      throw YOLOErrorHandler.handleError(
-        e,
-        'Failed to predictorInstance for instance $_instanceId',
-      );
-    }
-  }
-
   Future<bool> loadModel() async {
-    if (!_isInitialized) {
-      await initializeInstance();
-    }
+    final instance = initializeInstance();
+    await instance;
+    if (instance != _initialization) return false;
 
     try {
       final Map<String, dynamic> arguments = {
@@ -305,14 +288,13 @@ class YOLOModelManager {
   }
 
   Future<void> dispose() async {
+    _initialization = null;
     try {
       await _channel.invokeMethod('disposeInstance', {
         'instanceId': _instanceId,
       });
     } catch (e) {
       logInfo('Failed to dispose YOLO model instance $_instanceId: $e');
-    } finally {
-      _isInitialized = false;
     }
   }
 }

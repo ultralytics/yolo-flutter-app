@@ -12,7 +12,7 @@ class PoseEstimator(
     context: Context,
     modelPath: String,
     override var labels: List<String>,
-    private val useGpu: Boolean = true,
+    useGpu: Boolean = true,
     private var confidenceThreshold: Float = 0.25f,   // Can be changed as needed
     private var numItemsThreshold: Int = 30
 ) : BasePredictor() {
@@ -53,14 +53,7 @@ class PoseEstimator(
             Log.w("PoseEstimator", "No embedded labels found and none provided; detections may lack class names.")
         }
 
-        rtModel = InferenceModel.create(context, modelPath, useGpu, "PoseEstimator")
-        try {
-            val inDims = rtModel.inputDims
-            val inHeight = if (inDims.size >= 4) inDims[1] else 640
-            val inWidth = if (inDims.size >= 4) inDims[2] else 640
-            inputSize = com.ultralytics.yolo.Size(inWidth, inHeight)
-            modelInputSize = Pair(inWidth, inHeight)
-
+        initModel(context, modelPath, useGpu, "PoseEstimator") { inWidth, inHeight ->
             val outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
             require(outputShape.size >= 3) {
                 "Unexpected pose output shape. Expected [batch, features, anchors] or [batch, anchors, features], Actual=${outputShape.contentToString()}"
@@ -97,9 +90,6 @@ class PoseEstimator(
             floatInput = FloatArray(inWidth * inHeight * 3)
             inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
             intValues = IntArray(inWidth * inHeight)
-        } catch (t: Throwable) {
-            rtModel.close()
-            throw t
         }
     }
 

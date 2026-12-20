@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler, PluginRegistry.RequestPermissionsResultListener {
 
@@ -147,43 +146,23 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
         }
       }
       
-      "loadModel" -> {
+      "loadModel" -> pluginScope.launch {
+        val args = call.arguments as? Map<*, *>
+        val instanceId = args?.get("instanceId") as? String ?: "default"
         try {
-          val args = call.arguments as? Map<*, *>
-          var modelPath = args?.get("modelPath") as? String ?: "yolo26n"
-          val taskString = args?.get("task") as? String ?: "detect"
-          val instanceId = args?.get("instanceId") as? String ?: "default"
-          val useGpu = args?.get("useGpu") as? Boolean ?: true
-          val classifierOptionsMap = args?.get("classifierOptions") as? Map<String, Any>
-          var numItemsThreshold = args?.get("numItemsThreshold") as? Int ?: 30
-          
-          // Resolve the model path (handling absolute paths, internal:// scheme, or asset paths)
-          modelPath = resolveModelPath(modelPath)
-          
-          // Convert task string to enum
-          val task = YOLOTask.valueOf(taskString.uppercase())
-          
-          // Use classifier options map directly (follows existing pattern)
-          val classifierOptions = classifierOptionsMap
-
-          val yolo = instanceManager.loadModel(
-            instanceId, applicationContext, modelPath, task, useGpu, numItemsThreshold, classifierOptions
+          instanceManager.loadModel(
+            instanceId = instanceId,
+            context = applicationContext,
+            modelPath = resolveModelPath(args?.get("modelPath") as? String ?: "yolo26n"),
+            task = YOLOTask.valueOf((args?.get("task") as? String ?: "detect").uppercase()),
+            useGpu = args?.get("useGpu") as? Boolean ?: true,
+            numItemsThreshold = args?.get("numItemsThreshold") as? Int ?: 30,
+            classifierOptions = args?.get("classifierOptions") as? Map<String, Any>
           )
-          pluginScope.launch {
-            try {
-              // Compiling can take seconds on an NPU, so do it off the main thread
-              withContext(Dispatchers.IO) { yolo.predictorInstance() }
-              check(instanceManager.isCurrent(instanceId, yolo)) { "Instance $instanceId was disposed while loading" }
-              result.success(true)
-            } catch (e: Exception) {
-              instanceManager.discard(instanceId, yolo)
-              Log.e(TAG, "Failed to load model for instance $instanceId", e)
-              result.error("MODEL_FILE_ERROR", e.message ?: "Failed to load model", null)
-            }
-          }
+          result.success(true)
         } catch (e: Exception) {
-          Log.e(TAG, "Failed to load model", e)
-          result.error("model_error", "Failed to load model: ${e.message}", null)
+          Log.e(TAG, "Failed to load model for instance $instanceId", e)
+          result.error("MODEL_FILE_ERROR", e.message ?: "Failed to load model", null)
         }
       }
 
@@ -507,8 +486,6 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
           result.success(null)
         }
       }
-
-      "predictorInstance" -> result.success(null) // loadModel already compiles the model
 
       else -> result.notImplemented()
     }

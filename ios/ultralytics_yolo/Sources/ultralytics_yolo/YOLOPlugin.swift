@@ -333,10 +333,6 @@ public final class YOLOPlugin: NSObject, @preconcurrency FlutterPlugin, @uncheck
 
         result(nil)
 
-      case "predictorInstance":
-        // do nothing with ios
-        result(nil)
-
       case "checkModelExists":
         guard let args = call.arguments as? [String: Any],
           let modelPath = args["modelPath"] as? String

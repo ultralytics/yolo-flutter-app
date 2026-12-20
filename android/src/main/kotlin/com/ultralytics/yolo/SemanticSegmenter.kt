@@ -11,7 +11,7 @@ class SemanticSegmenter(
     context: Context,
     modelPath: String,
     override var labels: List<String>,
-    private val useGpu: Boolean = true
+    useGpu: Boolean = true
 ) : BasePredictor() {
     private lateinit var floatInput: FloatArray
     private lateinit var inputBitmap: Bitmap
@@ -27,14 +27,7 @@ class SemanticSegmenter(
     init {
         loadModelLabels(context, modelPath)?.let { labels = it }
 
-        rtModel = InferenceModel.create(context, modelPath, useGpu, "SemanticSegmenter")
-        try {
-            val inDims = rtModel.inputDims
-            val inHeight = if (inDims.size >= 4) inDims[1] else 640
-            val inWidth = if (inDims.size >= 4) inDims[2] else 640
-            inputSize = Size(inWidth, inHeight)
-            modelInputSize = Pair(inWidth, inHeight)
-
+        initModel(context, modelPath, useGpu, "SemanticSegmenter") { inWidth, inHeight ->
             // fp16 semantic models output FLOAT [1, A, B, C]. The int8/uint8 output paths are dropped with LiteRT 2.x.
             outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
             // 4D [1, C, H, W]/[1, H, W, C] logits, or a 3D [1, H, W] class map from in-graph-ArgMax exports
@@ -45,9 +38,6 @@ class SemanticSegmenter(
             floatInput = FloatArray(inWidth * inHeight * 3)
             inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
             intValues = IntArray(inWidth * inHeight)
-        } catch (t: Throwable) {
-            rtModel.close()
-            throw t
         }
     }
 
