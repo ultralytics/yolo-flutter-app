@@ -22,7 +22,7 @@ jobs:
     if: github.repository == 'ultralytics/yolo-flutter-app' && github.actor == 'glenn-jocher' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       increment: ${{ steps.check_pubdev.outputs.increment }}
       current_tag: ${{ steps.check_pubdev.outputs.current_tag }}
@@ -30,36 +30,23 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{ secrets._GITHUB_TOKEN }}
       - uses: ultralytics/actions/setup-uv@main
       - run: uv pip install --no-cache ultralytics-actions
       - id: check_pubdev
         shell: python
+        env:
+          PUBDEV_DISPATCH: ${{ github.event.inputs.pubdev }}
         run: |
           import os
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
-          os.system(f'echo "increment={publish}" >> $GITHUB_OUTPUT')
-          os.system(f'echo "current_tag=v{local_version}" >> $GITHUB_OUTPUT')
-          os.system(f'echo "previous_tag=v{online_version}" >> $GITHUB_OUTPUT')
+          publish = publish or os.environ.get("PUBDEV_DISPATCH") == "true"  # manual recovery re-run
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"increment={publish}\ncurrent_tag=v{local_version}\n")
+              if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
+                  f.write(f"previous_tag=v{online_version}\n")
           if publish:
-              print('Ready to publish new version to pub.dev ✅.')
-      - name: Tag and Release
-        if: steps.check_pubdev.outputs.increment == 'True'
-        env:
-          GITHUB_TOKEN: ${{ secrets._GITHUB_TOKEN }}
-          CURRENT_TAG: ${{ steps.check_pubdev.outputs.current_tag }}
-          PREVIOUS_TAG: ${{ steps.check_pubdev.outputs.previous_tag }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: |
-          git config --global user.name "UltralyticsAssistant"
-          git config --global user.email "web@ultralytics.com"
-          git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
-          git push origin "$CURRENT_TAG"
-          ultralytics-actions-summarize-release
-          uv cache prune --ci
+              print("Ready to publish new version to pub.dev ✅.")
 
   build:
     needs: check
@@ -78,39 +65,44 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          dart pub publish --dry-run 2>&1 | tee dry-run.txt
+          dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
           # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
-          grep -q 'Package.swift' dry-run.txt || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
-          rm -f dry-run.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          name: package
-          path: .
+          grep -q 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
 
-  publish:
+  release:
     needs: [check, build]
-    # Disable this step as pub.dev requires tag events in a separate workflow YAML
-    if: needs.check.outputs.increment == 'True' && false
+    if: needs.check.outputs.increment == 'True'
     runs-on: ubuntu-latest
-    environment: # for GitHub Deployments tab
-      name: Release - pub.dev
-      url: https://pub.dev/packages/ultralytics_yolo
     permissions:
-      id-token: write # for pub.dev trusted publishing
+      contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Checkout code
+        uses: actions/checkout@v7
         with:
-          name: package
-          path: .
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: "stable"
-          cache: true
-      - uses: dart-lang/setup-dart@v1
-      - run: dart pub publish --force
+          fetch-depth: 0
+          token: ${{ secrets._GITHUB_TOKEN }} # triggers publish-on-tag.yml when pushing the release tag
+      - uses: ultralytics/actions/setup-uv@main
+      - run: uv pip install --no-cache ultralytics-actions
+      - name: Tag and Release
+        env:
+          GITHUB_TOKEN: ${{ secrets._GITHUB_TOKEN }}
+          CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
+          PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$(git ls-remote --tags origin "refs/tags/$CURRENT_TAG")" ]; then
+            git config --global user.name "UltralyticsAssistant"
+            git config --global user.email "web@ultralytics.com"
+            git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
+            git push origin "$CURRENT_TAG"
+          fi
+          if ! gh release view "$CURRENT_TAG" >/dev/null 2>&1; then
+            ultralytics-actions-summarize-release
+          fi
+          uv cache prune --ci
 
   notify:
-    needs: [check, build]
+    needs: [check, build, release]
     if: always() && needs.check.outputs.increment == 'True' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     permissions:
@@ -127,7 +119,7 @@ jobs:
           TITLE=$(printf '%s' "$TITLE" | sed -E "s@#([0-9]+)@<https://github.com/$GH_REPO/pull/\1|#\1>@g")
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
       - name: Notify Success
-        if: needs.build.result == 'success' && github.event_name == 'push'
+        if: needs.build.result == 'success' && needs.release.result == 'success' && github.event_name == 'push'
         uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook-type: incoming-webhook
@@ -135,7 +127,7 @@ jobs:
           payload: |
             text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ✅ `${{ github.repository }}` ${{ steps.release.outputs.title || needs.check.outputs.current_tag }}  <https://github.com/${{ github.repository }}/releases/tag/${{ needs.check.outputs.current_tag }}|*Release*>  ·  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
       - name: Notify Failure
-        if: needs.build.result != 'success'
+        if: needs.build.result != 'success' || needs.release.result != 'success'
         uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook-type: incoming-webhook
