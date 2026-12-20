@@ -11,57 +11,82 @@ on:
 
 jobs:
   build-and-publish:
+    if: github.repository == 'ultralytics/yolo-flutter-app' && github.event.created
+    outputs:
+      release: ${{ steps.tag.outputs.release }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - uses: actions/checkout@v7
+      - id: tag
+        run: |
+          # tag.yml owns releases and Slack for its manual tags.
+          owner=$(git tag -l "$GITHUB_REF_NAME" --format='%(trailers:key=Release-Workflow,valueonly)')
+          if [ "$owner" = "publish-on-tag.yml" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+          grep -Fxq "version: ${GITHUB_REF_NAME#v}" pubspec.yaml || { echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml"; exit 1; }
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
           cache: true
       - uses: dart-lang/setup-dart@v1
-      - run: flutter pub get
-      - name: Validate pub.dev package (includes the iOS Swift Package)
+      - name: Publish to pub.dev
         shell: bash
         run: |
-          set -o pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/ultralytics_yolo/versions/${GITHUB_REF_NAME#v}")
+          case "$status" in
+            200) echo "$GITHUB_REF_NAME is already published"; exit 0 ;;
+            404) ;;
+            *) echo "::error::pub.dev returned HTTP $status"; exit 1 ;;
+          esac
+          flutter pub get
           dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
-          # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
-          grep -q 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
-      - run: dart pub publish --force
+          grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
+          dart pub publish --force
 
-  notify:
-    needs: [build-and-publish]
-    if: always() && github.repository == 'ultralytics/yolo-flutter-app' && github.run_attempt == '1'
+  release:
+    needs: build-and-publish
+    if: needs.build-and-publish.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
+      pull-requests: read
+    outputs:
+      message: ${{ steps.release.outputs.message }}
     steps:
-      - name: Get release title
-        id: release
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ultralytics/actions/setup-uv@main
+      - id: release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ github.ref_name }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          TITLE=$(gh release view "$TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || TITLE=""
-          TITLE=$(printf '%s' "$TITLE" | sed -E "s@#([0-9]+)@<https://github.com/$GH_REPO/pull/\1|#\1>@g")
-          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
-      - name: Notify Success
-        if: needs.build-and-publish.result == 'success'
-        uses: slackapi/slack-github-action@v4.1.0
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
+          case "$status" in
+            200) exit 0 ;;
+            404) uvx --from ultralytics-actions ultralytics-actions-summarize-release ;;
+            *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
+          esac
+          title=$(gh release view "$CURRENT_TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || title=""
+          title=$(printf '%s' "${title:-$CURRENT_TAG}" | sed -E "s@#([0-9]+)@<https://github.com/$GITHUB_REPOSITORY/pull/\1|#\1>@g")
+          echo "message=$title  <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$CURRENT_TAG|*Release*>  · " >> "$GITHUB_OUTPUT"
+
+  notify:
+    needs: [build-and-publish, release]
+    if: always() && needs.build-and-publish.outputs.release == 'true' && (failure() || needs.release.outputs.message != '')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: slackapi/slack-github-action@v4.1.0
         with:
+          errors: true
           webhook-type: incoming-webhook
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
           payload: |
-            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ✅ `${{ github.repository }}` ${{ steps.release.outputs.title || github.ref_name }}  <https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}|*Release*>  ·  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
-      - name: Notify Failure
-        if: needs.build-and-publish.result != 'success'
-        uses: slackapi/slack-github-action@v4.1.0
-        with:
-          webhook-type: incoming-webhook
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
-          payload: |
-            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
+            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ${{ needs.release.result == 'success' && '✅' || '❌' }} `${{ github.repository }}` ${{ needs.release.outputs.message || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
