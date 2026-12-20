@@ -2,11 +2,17 @@
 
 package com.ultralytics.yolo
 
+import android.app.Application
+import android.content.Context
+import android.os.Build
+import android.system.Os
 import android.util.Log
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
+import com.google.ai.edge.litert.Environment
 import com.google.ai.edge.litert.TensorBuffer
 import com.google.ai.edge.litert.TensorType
+import java.io.File
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -14,10 +20,11 @@ import kotlin.math.sqrt
  * Wraps a LiteRT 2.x [CompiledModel] behind a simple float-in / float-out API so the predictors don't deal with
  * [TensorBuffer]s or the accelerator framework directly.
  *
- * Accelerator ladder: GPU first (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a non-end2end
- * fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model (e.g. int8 or
- * end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
- * accelerator, so a model either runs fully on GPU or fully on CPU - no per-op fragmentation.
+ * Accelerator ladder: the NPU first when the app packages LiteRT's dispatch library for the device's SoC vendor and the
+ * whole model compiles for it, then the GPU (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a
+ * non-end2end fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model
+ * (e.g. int8 or end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
+ * accelerator, and an NPU compile is kept only when every op runs on the NPU, so a model runs fully on one accelerator.
  *
  * Input tensor name is `images` for legacy onnx2tf exports and `args_0` for litert-torch (`format=litert`) exports;
  * outputs can be `output_0`, `output_1`, ... for litert-torch, `output0`, `output1`, ... for current Ultralytics
@@ -28,7 +35,7 @@ import kotlin.math.sqrt
  * predictors stay layout-agnostic (matching [OrtQnnModel]); [inputUsesNchw] tells them when to write CHW directly.
  */
 class LiteRtModel(
-    private val context: android.content.Context,
+    private val context: Context,
     modelPath: String,
     useGpu: Boolean,
     private val tag: String,
@@ -52,7 +59,7 @@ class LiteRtModel(
     /** True when the model input is NCHW `[1,3,H,W]` (litert-torch) rather than NHWC `[1,H,W,3]` (legacy onnx2tf). */
     override val inputUsesNchw: Boolean
 
-    /** Accelerator actually in use after the ladder resolves: "GPU" or "CPU". */
+    /** Accelerator actually in use after the ladder resolves: "NPU", "GPU" or "CPU". */
     override val accelerator: String
 
     /**
@@ -70,7 +77,17 @@ class LiteRtModel(
     init {
         var prepared: PreparedModel? = null
         var acc = "CPU"
-        if (useGpu) {
+        // NPU first when the app packages a LiteRT dispatch library for this SoC (litert-npu-runtime-*).
+        val npu = if (useGpu) npuEnvironment(context) else null
+        if (npu != null) {
+            try {
+                prepared = prepareModel(modelPath, Accelerator.NPU, npu)
+                acc = "NPU"
+            } catch (e: Throwable) {
+                Log.w(tag, "NPU accelerator could not run model, falling back to GPU: ${e.message}")
+            }
+        }
+        if (prepared == null && useGpu) {
             try {
                 prepared = prepareModel(modelPath, Accelerator.GPU)
                 acc = "GPU"
@@ -100,13 +117,18 @@ class LiteRtModel(
         )
     }
 
-    private fun prepareModel(modelPath: String, accelerator: Accelerator): PreparedModel {
+    private fun prepareModel(modelPath: String, accelerator: Accelerator, environment: Environment? = null): PreparedModel {
         val options = CompiledModel.Options(accelerator)
-        if (accelerator == Accelerator.GPU) {
+        if (accelerator == Accelerator.NPU) {
+            // The HTP's default vote is backend-defined and slow; burst matches the ORT QNN path.
+            options.qualcommOptions = CompiledModel.QualcommOptions(
+                htpPerformanceMode = CompiledModel.QualcommOptions.HtpPerformanceMode.BURST,
+            )
+        } else if (accelerator == Accelerator.GPU) {
             // Serialize compiled GPU programs so subsequent model opens skip CL compilation entirely.
             options.gpuOptions = CompiledModel.GpuOptions(
                 serializationDir = context.codeCacheDir.absolutePath,
-                modelCacheKey = "${java.io.File(modelPath).name}_${java.io.File(modelPath).length()}",
+                modelCacheKey = "${File(modelPath).name}_${File(modelPath).length()}",
                 serializeProgramCache = true,
             )
         } else {
@@ -114,18 +136,17 @@ class LiteRtModel(
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
             )
         }
-        val compiled = CompiledModel.create(modelPath, options)
-        val inputs: List<TensorBuffer>
-        val outputs: List<TensorBuffer>
+        val compiled = CompiledModel.create(modelPath, options, environment)
+        var inputs: List<TensorBuffer> = emptyList()
+        var outputs: List<TensorBuffer> = emptyList()
         try {
+            // Options(NPU) lets ops the vendor compiler rejects run on the CPU. Prefer the GPU in that case.
+            check(accelerator != Accelerator.NPU || compiled.isNonCpuFullyAccelerated()) {
+                "model is not fully on the NPU"
+            }
             inputs = compiled.createInputBuffers()
             outputs = compiled.createOutputBuffers()
-        } catch (e: Throwable) {
-            runCatching { compiled.close() }
-            throw e
-        }
 
-        try {
             // Read the input shape by name. litert-torch (format=litert) names the input `args_0`; legacy onnx2tf
             // exports name it `images`. Custom (non-Ultralytics) TFLite models may use other signature input names, so
             // also try a few common ones — LiteRT exposes the input shape only by name (no by-index lookup).
@@ -185,8 +206,7 @@ class LiteRtModel(
             val elementCounts = IntArray(outputs.size) { readAsFloats(outputs[it], types[it]).size }
             return PreparedModel(compiled, inputs, outputs, dims, nchw, elementCounts, outputShapes, types)
         } catch (e: Throwable) {
-            closeBuffers(inputs, outputs)
-            runCatching { compiled.close() }
+            close(compiled, inputs, outputs)
             throw e
         }
     }
@@ -212,28 +232,51 @@ class LiteRtModel(
         else -> buffer.readFloat() // FLOAT, or null when the type can't be read (all official assets are float)
     }
 
-    override fun close() {
-        closeBuffers(inputBuffers, outputBuffers)
-        try {
-            model.close()
-        } catch (_: Throwable) {
-            // best-effort
+    companion object {
+        private var npuEnv: Environment? = null
+
+        @Synchronized
+        private fun npuEnvironment(context: Context): Environment? {
+            npuEnv?.let { return it }
+            if (Build.VERSION.SDK_INT < 31) return null
+            val vendor = when (Build.SOC_MANUFACTURER.lowercase()) {
+                "qualcomm", "qti" -> "Qualcomm"
+                "mediatek" -> "MediaTek"
+                else -> return null
+            }
+            val libDir = File(context.applicationInfo.nativeLibraryDir)
+            if (!File(libDir, "libLiteRtDispatch_$vendor.so").isFile) return null
+
+            return try {
+                // LiteRT picks the first dispatch library and stops at the first failing compiler plugin.
+                // Keep the vendor's dependencies alongside them, without deleting another process's links.
+                val dir = File(context.codeCacheDir, "litert_npu_${Application.getProcessName().replace(':', '_')}")
+                dir.deleteRecursively()
+                dir.mkdirs()
+                for (lib in libDir.listFiles() ?: return null) {
+                    if ((lib.name.startsWith("libLiteRtDispatch_") || lib.name.startsWith("libLiteRtCompilerPlugin_")) &&
+                        !lib.name.endsWith("_$vendor.so")) continue
+                    Os.symlink(lib.path, File(dir, lib.name).path)
+                }
+                Environment.create(context.applicationContext, mapOf(
+                    Environment.Option.DispatchLibraryDir to dir.path,
+                    Environment.Option.CompilerPluginLibraryDir to dir.path,
+                )).also { npuEnv = it }
+            } catch (e: Throwable) {
+                Log.i("LiteRtModel", "LiteRT NPU unavailable: ${e.message}")
+                null
+            }
         }
     }
 
-    private fun closeBuffers(inputs: List<TensorBuffer>, outputs: List<TensorBuffer>) {
-        for (buffer in inputs) {
+    override fun close() = close(model, inputBuffers, outputBuffers)
+
+    private fun close(model: CompiledModel, inputs: List<TensorBuffer>, outputs: List<TensorBuffer>) {
+        for (resource in inputs + outputs + model) {
             try {
-                buffer.close()
+                resource.close()
             } catch (_: Throwable) {
-                // best-effort
-            }
-        }
-        for (buffer in outputs) {
-            try {
-                buffer.close()
-            } catch (_: Throwable) {
-                // best-effort
+                // Continue releasing resources without masking the original load error.
             }
         }
     }

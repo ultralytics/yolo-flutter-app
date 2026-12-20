@@ -10,7 +10,7 @@ The default is still:
 useGpu: true
 ```
 
-That is usually the best choice for performance: on Android it engages the LiteRT 2.x GPU accelerator when the model is GPU-compatible and otherwise falls back to CPU. Disabling GPU is useful when a device-specific GPU path is unstable.
+That is usually the best choice for performance: on Android it engages the LiteRT 2.x NPU when the app packages LiteRT's NPU runtime and the whole model compiles for it, otherwise the GPU when the model is GPU-compatible, and otherwise falls back to CPU. Disabling GPU is useful when a device-specific GPU path is unstable.
 
 ## Basic Usage
 
@@ -43,10 +43,28 @@ Disable GPU when:
 
 ### Android
 
-Android inference runs on LiteRT 2.x (Google's rebrand of TensorFlow Lite) via the `CompiledModel` API, with an automatic **GPU → CPU accelerator ladder**:
+Android inference runs on LiteRT 2.x (Google's rebrand of TensorFlow Lite) via the `CompiledModel` API, with an automatic **NPU → GPU → CPU accelerator ladder**:
 
-- `useGpu: true` requests the GPU. The plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU.
+- `useGpu: true` requests hardware acceleration. When the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op of the model compiles for it, the model runs on the NPU. Otherwise the plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU.
 - `useGpu: false` runs on XNNPACK CPU.
+
+The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps (see the [Performance Guide](performance.md)). The example app does this with `ENABLE_NPU=1`:
+
+```groovy
+android {
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+
+dependencies {
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
+    implementation("com.qualcomm.qti:qnn-runtime:2.53.0") // the QAIRT LiteRT 2.5.0 is built against
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
+}
+```
 
 NNAPI is no longer used (it is deprecated and slower).
 

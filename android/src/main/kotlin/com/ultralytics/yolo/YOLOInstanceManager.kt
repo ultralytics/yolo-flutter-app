@@ -8,6 +8,7 @@ import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
@@ -26,51 +27,26 @@ class YOLOInstanceManager {
         return instances[instanceId]
     }
 
-    /**
-     * Loads a model for a specific instance (overload without useGpu for backward compatibility)
-     */
-    fun loadModel(
+    /** Register before compiling so dispose can remove the instance even during a long NPU compile. */
+    suspend fun loadModel(
         instanceId: String,
         context: Context,
         modelPath: String,
         task: YOLOTask,
-        callback: (Result<Unit>) -> Unit
+        useGpu: Boolean,
+        numItemsThreshold: Int,
+        classifierOptions: Map<String, Any>?
     ) {
-        // Call the main implementation with default useGpu = true
-        loadModel(
-            instanceId = instanceId,
-            context = context,
-            modelPath = modelPath,
-            task = task,
-            useGpu = true,
-            classifierOptions = null,
-            callback = callback
-        )
-    }
-
-    /**
-     * Loads a model for a specific instance with GPU control and classifier options
-     */
-    fun loadModel(
-        instanceId: String,
-        context: Context,
-        modelPath: String,
-        task: YOLOTask,
-        useGpu: Boolean = true,
-        numItemsThreshold: Int = 30,
-        classifierOptions: Map<String, Any>?,
-        callback: (Result<Unit>) -> Unit
-    ) {
-        try {
-            instances.putIfAbsent(
-                instanceId,
-                YOLO(context, modelPath, task, emptyList(), useGpu, numItemsThreshold, classifierOptions)
-            )
-            callback(Result.success(Unit))
-        } catch (e: Exception) {
-            Log.e(tag, "Failed to load model for instance $instanceId: ${e.message}")
-            callback(Result.failure(e))
+        val yolo = instances.getOrPut(instanceId) {
+            YOLO(context, modelPath, task, emptyList(), useGpu, numItemsThreshold, classifierOptions)
         }
+        try {
+            withContext(Dispatchers.IO) { yolo.predictorInstance() }
+        } catch (e: Throwable) {
+            if (instances.remove(instanceId, yolo)) close(yolo)
+            throw e
+        }
+        check(instances[instanceId] === yolo) { "Instance $instanceId was disposed while loading" }
     }
 
     /**
@@ -104,19 +80,15 @@ class YOLOInstanceManager {
         }
     }
 
-    fun predictorInstance(instanceId: String){
-        instances[instanceId]?.let { yolo ->
-            yolo.predictorInstance();
-        }
-    }
-
     /**
      * Disposes a specific instance
      */
     suspend fun dispose(instanceId: String) {
-        val yolo = instances.remove(instanceId) ?: return
-        withContext(Dispatchers.IO) { yolo.close() }
+        instances.remove(instanceId)?.let { close(it) }
     }
+
+    /** Closes a removed instance off the main thread; non-cancellable so a detaching engine cannot skip it. */
+    private suspend fun close(yolo: YOLO) = withContext(NonCancellable + Dispatchers.IO) { yolo.close() }
 
     /**
      * Disposes all instances

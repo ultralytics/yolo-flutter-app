@@ -38,6 +38,8 @@ class YOLO {
   late final String _instanceId;
   late final MethodChannel _channel;
   bool _isInitialized = false;
+  Future<void>? _resolving;
+  int _disposals = 0;
 
   /// The unique instance ID for this YOLO instance
   String get instanceId => _instanceId;
@@ -63,8 +65,9 @@ class YOLO {
 
   /// Whether to use hardware-accelerated inference.
   ///
-  /// On Android, this requests the LiteRT GPU accelerator, with automatic
-  /// fallback to CPU when the model can't compile on the GPU.
+  /// On Android, this requests the LiteRT NPU when the app packages LiteRT's
+  /// runtime for the device's NPU and the whole model compiles for it, then the
+  /// GPU, with automatic fallback to CPU when the model can't compile on the GPU.
   /// On iOS, this enables hardware-accelerated inference: Core ML on the Neural Engine + CPU (iOS 16+), or an opt-in
   /// Core AI `.aimodel` across the Neural Engine, GPU and CPU (iOS 27+); when false, inference is pinned to CPU only.
   ///
@@ -119,9 +122,13 @@ class YOLO {
 
   YOLOTask? get resolvedTask => _resolvedModel?.task ?? task;
 
-  Future<YOLOResolvedModel> _ensureResolved() async {
-    final resolvedModel = _resolvedModel;
-    if (resolvedModel != null) return resolvedModel;
+  // Concurrent loads must share one download and one native instance registration.
+  Future<void> _ensureResolved() => _resolving ??= _resolve().whenComplete(() {
+    _resolving = null;
+  });
+
+  Future<void> _resolve() async {
+    if (_resolvedModel != null) return;
 
     final nextResolvedModel = await YOLOModelResolver.resolve(
       modelPath: modelPath,
@@ -143,7 +150,6 @@ class YOLO {
       instanceId: _instanceId,
       task: nextResolvedModel.task,
     );
-    return nextResolvedModel;
   }
 
   void setViewId(int viewId) {
@@ -191,24 +197,22 @@ class YOLO {
   ///
   /// throws [ModelLoadingException] if the model file cannot be found
   Future<bool> loadModel() async {
+    final disposals = _disposals;
     await _ensureResolved();
+    // Disposed while the model was resolving (e.g. downloading): don't load it natively.
+    if (disposals != _disposals) return false;
     final success = await _modelManager!.loadModel();
-    if (success) {
-      _isInitialized = true;
-    }
+    if (disposals != _disposals) return false;
+    if (success) _isInitialized = true;
     return success;
   }
 
   Future<void> predictorInstance() async {
-    if (!_isInitialized) {
-      final success = await loadModel();
-      if (!success) {
-        throw ModelNotLoadedException(
-          'Model failed to load. Cannot perform inference.',
-        );
-      }
+    if (!_isInitialized && !await loadModel()) {
+      throw ModelNotLoadedException(
+        'Model failed to load. Cannot perform inference.',
+      );
     }
-    await _modelManager!.predictorInstance();
   }
 
   /// Runs inference on a single image.
@@ -242,14 +246,7 @@ class YOLO {
     double? confidenceThreshold,
     double? iouThreshold,
   }) async {
-    if (!_isInitialized) {
-      final success = await loadModel();
-      if (!success) {
-        throw ModelNotLoadedException(
-          'Model failed to load. Cannot perform inference.',
-        );
-      }
-    }
+    if (!_isInitialized) await predictorInstance();
     return await _inference!.predict(
       imageBytes,
       confidenceThreshold: confidenceThreshold,
@@ -369,8 +366,9 @@ class YOLO {
   }
 
   Future<void> dispose() async {
-    await _modelManager?.dispose();
-    YOLOInstanceManager.unregisterInstance(_instanceId);
+    _disposals++;
     _isInitialized = false;
+    YOLOInstanceManager.unregisterInstance(_instanceId);
+    await _modelManager?.dispose();
   }
 }

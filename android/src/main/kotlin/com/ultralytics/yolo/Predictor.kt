@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 
 /**
  * Runtime-agnostic inference model behind the predictors: normalized RGB float32 in, flat float32 outputs out.
- * Implemented by [LiteRtModel] (TFLite on LiteRT, GPU→CPU ladder) and [OrtQnnModel] (QNN context-binary ONNX on the
+ * Implemented by [LiteRtModel] (TFLite on LiteRT, NPU→GPU→CPU ladder) and [OrtQnnModel] (QNN context-binary ONNX on the
  * Snapdragon NPU). [inputDims] is reported in NHWC convention for every backend; [inputUsesNchw] tells predictors
  * whether to write the float input as planar CHW instead of interleaved HWC.
  */
@@ -140,6 +140,22 @@ abstract class BasePredictor : Predictor {
     var isFrontCamera: Boolean = false
     var cameraRotationDegrees: Int? = null
     var includeRawMaskData: Boolean = true
+
+    /** Release the compiled model if the task rejects its outputs or cannot allocate its input buffers. */
+    protected fun initModel(context: Context, modelPath: String, useGpu: Boolean, tag: String, init: (Int, Int) -> Unit) {
+        rtModel = InferenceModel.create(context, modelPath, useGpu, tag)
+        try {
+            val dims = rtModel.inputDims
+            val height = if (dims.size >= 4) dims[1] else 640
+            val width = if (dims.size >= 4) dims[2] else 640
+            inputSize = Size(width, height)
+            modelInputSize = width to height
+            init(width, height)
+        } catch (t: Throwable) {
+            rtModel.close()
+            throw t
+        }
+    }
 
     fun close() {
         if (isInterpreterInitialized()) {

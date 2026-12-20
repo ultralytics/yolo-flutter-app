@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler, PluginRegistry.RequestPermissionsResultListener {
 
@@ -147,45 +146,23 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
         }
       }
       
-      "loadModel" -> {
+      "loadModel" -> pluginScope.launch {
+        val args = call.arguments as? Map<*, *>
+        val instanceId = args?.get("instanceId") as? String ?: "default"
         try {
-          val args = call.arguments as? Map<*, *>
-          var modelPath = args?.get("modelPath") as? String ?: "yolo26n"
-          val taskString = args?.get("task") as? String ?: "detect"
-          val instanceId = args?.get("instanceId") as? String ?: "default"
-          val useGpu = args?.get("useGpu") as? Boolean ?: true
-          val classifierOptionsMap = args?.get("classifierOptions") as? Map<String, Any>
-          var numItemsThreshold = args?.get("numItemsThreshold") as? Int ?: 30
-          
-          // Resolve the model path (handling absolute paths, internal:// scheme, or asset paths)
-          modelPath = resolveModelPath(modelPath)
-          
-          // Convert task string to enum
-          val task = YOLOTask.valueOf(taskString.uppercase())
-          
-          // Use classifier options map directly (follows existing pattern)
-          val classifierOptions = classifierOptionsMap
-
-          // Initialize YOLO with instance manager
           instanceManager.loadModel(
             instanceId = instanceId,
             context = applicationContext,
-            modelPath = modelPath,
-            task = task,
-            useGpu = useGpu,
-            numItemsThreshold = numItemsThreshold,
-            classifierOptions = classifierOptions
-          ) { loadResult ->
-            if (loadResult.isSuccess) {
-              result.success(true)
-            } else {
-              Log.e(TAG, "Failed to load model for instance $instanceId", loadResult.exceptionOrNull())
-              result.error("MODEL_NOT_FOUND", loadResult.exceptionOrNull()?.message ?: "Failed to load model", null)
-            }
-          }
+            modelPath = resolveModelPath(args?.get("modelPath") as? String ?: "yolo26n"),
+            task = YOLOTask.valueOf((args?.get("task") as? String ?: "detect").uppercase()),
+            useGpu = args?.get("useGpu") as? Boolean ?: true,
+            numItemsThreshold = args?.get("numItemsThreshold") as? Int ?: 30,
+            classifierOptions = args?.get("classifierOptions") as? Map<String, Any>
+          )
+          result.success(true)
         } catch (e: Exception) {
-          Log.e(TAG, "Failed to load model", e)
-          result.error("model_error", "Failed to load model: ${e.message}", null)
+          Log.e(TAG, "Failed to load model for instance $instanceId", e)
+          result.error("MODEL_FILE_ERROR", e.message ?: "Failed to load model", null)
         }
       }
 
@@ -510,29 +487,6 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
         }
       }
 
-      "predictorInstance" -> {
-        val args = call.arguments as? Map<*, *>
-        val instanceId = args?.get("instanceId") as? String ?: "default"
-
-        pluginScope.launch(Dispatchers.IO) {
-
-          try {
-            instanceManager.predictorInstance(instanceId);
-            // Once the work is done, switch back to the main thread before calling result
-            withContext(Dispatchers.Main) {
-              result.success(null)
-            }
-
-          } catch (e:Exception){
-            Log.e(TAG, "Error predictorInstance instance", e)
-            withContext(Dispatchers.Main) {
-              result.error("predictor_instance_error", "Failed to instantiate the predictor: ${e.message}", null)
-            }
-          }
-
-        }
-      }
-      
       else -> result.notImplemented()
     }
   }
