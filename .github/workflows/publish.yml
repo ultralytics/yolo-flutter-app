@@ -40,8 +40,6 @@ jobs:
           if response.status_code == 404:
               tags = subprocess.check_output(["git", "tag", "-l", "v*", "--sort=-v:refname", "--merged"], text=True)
               versions = [tag[1:] for tag in tags.split() if semver.fullmatch(tag[1:])]
-              if version in versions:
-                  raise SystemExit(f"v{version} exists but is unpublished. Re-run 'Publish to pub.dev on Tag'.")
               if not versions or should_publish(version, versions[0], semver=True):
                   with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                       print(f"current_tag=v{version}", file=f)
