@@ -76,4 +76,5 @@ jobs:
           webhook-type: incoming-webhook
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
           payload: |
-            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ steps.check_pubdev.outputs.current_tag || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
+            text: >-
+              <!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ steps.check_pubdev.outputs.current_tag || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>
