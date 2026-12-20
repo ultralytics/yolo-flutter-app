@@ -1,16 +1,13 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
-# Publish package to pub.dev https://pub.dev/packages/ultralytics_yolo on tag changes
-
 name: Publish to pub.dev on Tag
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: pub-dev
   queue: max
 
 jobs:
@@ -24,16 +21,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - id: tag
         shell: bash
         run: |
-          # tag.yml owns releases and Slack for its manual tags.
-          owner=$(git tag -l "$GITHUB_REF_NAME" --format='%(trailers:key=Release-Workflow,valueonly)')
-          if [ "$owner" = "publish-on-tag.yml" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
-          version=$(yq -o=json '.version' pubspec.yaml | jq -r 'strings')
+          version=$(yq -e -o=json '.version' pubspec.yaml | jq -r 'strings')
           [ "$version" = "${GITHUB_REF_NAME#v}" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml ($version)"; exit 1; }
+          # tag.yml owns releases and success notifications for manual tags.
+          owner=$(git tag -l "$GITHUB_REF_NAME" --format='%(trailers:key=Release-Workflow,valueonly)')
+          if [ "$owner" = "publish-on-tag.yml" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; fi
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
@@ -55,7 +52,7 @@ jobs:
 
   release:
     needs: build-and-publish
-    if: needs.build-and-publish.outputs.release == 'true'
+    if: needs.build-and-publish.outputs.release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,11 +73,7 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
           case "$status" in
             200) exit 0 ;;
-            404)
-              PREVIOUS_TAG=$(git tag -l "$CURRENT_TAG" --format='%(trailers:key=Previous-Tag,valueonly)')
-              export PREVIOUS_TAG
-              uvx --from ultralytics-actions ultralytics-actions-summarize-release
-              ;;
+            404) uvx --from ultralytics-actions ultralytics-actions-summarize-release ;;
             *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
           esac
           title=$(gh release view "$CURRENT_TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || title=""
@@ -89,7 +82,7 @@ jobs:
 
   notify:
     needs: [build-and-publish, release]
-    if: always() && (failure() || needs.release.outputs.message != '')
+    if: (failure() && github.run_attempt == '1') || needs.release.outputs.message != ''
     runs-on: ubuntu-latest
     permissions: {}
     steps:
