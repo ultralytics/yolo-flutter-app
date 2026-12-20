@@ -27,7 +27,6 @@ jobs:
       - id: tag
         shell: bash
         run: |
-          set -o pipefail
           # tag.yml owns releases and Slack for its manual tags.
           owner=$(git tag -l "$GITHUB_REF_NAME" --format='%(trailers:key=Release-Workflow,valueonly)')
           if [ "$owner" = "publish-on-tag.yml" ]; then
@@ -43,7 +42,6 @@ jobs:
       - name: Publish to pub.dev
         shell: bash
         run: |
-          set -o pipefail
           status=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/ultralytics_yolo/versions/${GITHUB_REF_NAME#v}")
           case "$status" in
             200) echo "$GITHUB_REF_NAME is already published"; exit 0 ;;

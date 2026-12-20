@@ -58,7 +58,6 @@ jobs:
       - name: Validate pub.dev package (includes the iOS Swift Package)
         shell: bash
         run: |
-          set -o pipefail
           dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
           # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
           grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
@@ -70,7 +69,6 @@ jobs:
           CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
         run: |
-          set -o pipefail
           if tagged=$(git rev-parse --verify --quiet "refs/tags/$CURRENT_TAG^{commit}"); then
             [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::$CURRENT_TAG already points to $tagged"; exit 1; }
             echo "::warning::$CURRENT_TAG already exists. Re-run 'Publish to pub.dev on Tag' to retry publication."
@@ -96,16 +94,20 @@ jobs:
           done
           [ -n "$run_id" ] || { echo "::error::Timed out waiting for Publish to pub.dev on Tag to start for $CURRENT_TAG"; exit 1; }
           status=""
+          conclusion=""
           for _ in $(seq 1 80); do
-            status=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null) || status=""
-            [ "$status" = "completed" ] && break
+            if run=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '[.status, (.conclusion // "")] | @tsv' 2>/dev/null); then
+              IFS=$'\t' read -r status conclusion <<< "$run"
+              [ "$status" = "completed" ] && break
+            fi
             sleep 15
           done
-          [ "$status" = "completed" ] || echo "::warning::Timed out waiting for Publish to pub.dev on Tag run $run_id"
+          [ "$status" = "completed" ] || { echo "::error::Timed out waiting for Publish to pub.dev on Tag run $run_id"; exit 1; }
+          [ "$conclusion" = "success" ] || { echo "::error::Publish to pub.dev on Tag run $run_id ended with conclusion=$conclusion"; exit 1; }
 
   notify:
     needs: [check, build]
-    if: always() && needs.check.outputs.current_tag != '' && needs.build.result != 'success' && github.run_attempt == '1'
+    if: always() && (needs.check.result == 'failure' || (needs.check.outputs.current_tag != '' && needs.build.result != 'success')) && github.run_attempt == '1'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -116,4 +118,4 @@ jobs:
           webhook-type: incoming-webhook
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
           payload: |
-            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ needs.check.outputs.current_tag }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
+            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ needs.check.outputs.current_tag || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
