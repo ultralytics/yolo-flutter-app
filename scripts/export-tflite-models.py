@@ -71,9 +71,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--verify", action="store_true", help="Run one zero-input TFLite inference per exported file.")
     parser.add_argument("--force", action="store_true", help="Re-export assets that already exist in release-assets/.")
     parser.add_argument("--worker-model-id", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-task", help=argparse.SUPPRESS)
-    parser.add_argument("--worker-imgsz", type=int, help=argparse.SUPPRESS)
-    parser.add_argument("--worker-data", help=argparse.SUPPRESS)
+    parser.add_argument("--worker-task", choices=TASKS.keys(), help=argparse.SUPPRESS)
     parser.add_argument(
         "--upload",
         action="store_true",
@@ -196,8 +194,8 @@ def _install_npu_export_patches(task_name: str) -> None:
     # bias quantization (which both degrades depth accuracy and triggers MediaTek MDLA invalid constant data errors).
     orig_scale = uqt.tensor_zp_scale_from_min_max
 
-    def safe_zp_scale(min_val, max_val, num_bits, symmetric, narrow_range, *args, **kwargs):
-        zp, scale = orig_scale(min_val, max_val, num_bits, symmetric, narrow_range, *args, **kwargs)
+    def safe_zp_scale(min_val, max_val, num_bits, symmetric, *args, **kwargs):
+        zp, scale = orig_scale(min_val, max_val, num_bits, symmetric, *args, **kwargs)
         if symmetric and num_bits == 8 and isinstance(scale, np.ndarray) and scale.size > 1:
             scale = np.maximum(scale, np.float32(1e-5))
         return zp, scale
@@ -236,10 +234,10 @@ def _install_npu_export_patches(task_name: str) -> None:
         # Dynamic w8a32 FULLY_CONNECTED fails MediaTek NPU partitioning; FP16 weights preserve FP32 logits on all NPUs.
         orig_dyn = quantizer.Quantizer.add_dynamic_config
 
-        def fp16_cls_linear(self, *args, **kwargs):
-            if kwargs.get("operation_name") == qtyping.TFLOperationName.FULLY_CONNECTED:
+        def fp16_cls_linear(self, regex, operation_name, *args, **kwargs):
+            if operation_name == qtyping.TFLOperationName.FULLY_CONNECTED:
                 self.update_quantization_recipe(
-                    regex=kwargs["regex"],
+                    regex=regex,
                     operation_name=qtyping.TFLOperationName.FULLY_CONNECTED,
                     algorithm_key=recipe.AlgorithmName.FLOAT_CASTING,
                     op_config=qtyping.OpQuantizationConfig(
@@ -251,23 +249,24 @@ def _install_npu_export_patches(task_name: str) -> None:
                     ),
                 )
                 return None
-            return orig_dyn(self, *args, **kwargs)
+            return orig_dyn(self, regex, operation_name, *args, **kwargs)
 
         quantizer.Quantizer.add_dynamic_config = fp16_cls_linear
 
 
-def export_one(model_id: str, task_name: str, imgsz: int, data: str, output_dir: Path) -> None:
+def export_one(model_id: str, task_name: str, output_dir: Path) -> None:
     """Export one YOLO model to static int8 LiteRT with NPU-compatible ops."""
     from ultralytics import YOLO
 
+    task = TASKS[task_name]
     _install_npu_export_patches(task_name)
     os.chdir(output_dir)
     YOLO(output_dir / f"{model_id}.pt").export(
         format="litert",
         quantize=QUANTIZE,
-        data=data,
+        data=task.data,
         nms=None,
-        imgsz=imgsz,
+        imgsz=task.imgsz,
         batch=1,
     )
 
@@ -284,7 +283,7 @@ def exported_tflite_path(output_dir: Path, model_id: str) -> Path | None:
     return None
 
 
-def run_export_worker(model_id: str, task_name: str, task: TaskSpec, output_dir: Path) -> Path:
+def run_export_worker(model_id: str, task_name: str, output_dir: Path) -> Path:
     """Run a child export process (for memory isolation) and return the generated LiteRT .tflite path."""
     command = [
         sys.executable,
@@ -295,10 +294,6 @@ def run_export_worker(model_id: str, task_name: str, task: TaskSpec, output_dir:
         model_id,
         "--worker-task",
         task_name,
-        "--worker-imgsz",
-        str(task.imgsz),
-        "--worker-data",
-        task.data,
     ]
     returncode = subprocess.run(command, check=False).returncode
     exported = exported_tflite_path(output_dir, model_id)
@@ -321,9 +316,9 @@ def main() -> None:
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     if args.worker_model_id:
-        if args.worker_imgsz is None or not args.worker_task or not args.worker_data:
-            raise ValueError("--worker-task, --worker-imgsz, and --worker-data are required with --worker-model-id")
-        export_one(args.worker_model_id, args.worker_task, args.worker_imgsz, args.worker_data, output_dir)
+        if not args.worker_task:
+            raise ValueError("--worker-task is required with --worker-model-id")
+        export_one(args.worker_model_id, args.worker_task, output_dir)
         return
 
     os.chdir(output_dir)
@@ -348,7 +343,7 @@ def main() -> None:
             if exported is not None and not args.force:
                 print(f"using existing generated {display_path(exported)}")
             else:
-                exported = run_export_worker(model_id, task_name, task, output_dir)
+                exported = run_export_worker(model_id, task_name, output_dir)
             shutil.copy2(exported, target)
             ensure_tflite_metadata(target, model_id, task_name, task)
             outputs = verify_tflite(target, task.imgsz) if args.verify else []

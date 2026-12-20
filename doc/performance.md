@@ -254,8 +254,8 @@ segment/semantic postprocess work from #549 and #550. What was tried, what worke
   library, replacing bounds-checked Kotlin min/max and color sweeps while preserving the metric `Float32List`, invalid
   pixel transparency, and near-to-far gradient. In its A/B test on the Xiaomi 17, postprocess fell from **50.2-54.1 ms**
   to **8.2-9.7 ms** across all five official 640px depth models (**-82.8% mean**), with exact native min/max equality
-  against every positive finite output pixel. Current Xiaomi 17 depth timings with the `v0.7.0` assets and full
-  640×640 maps:
+  against every positive finite output pixel. Xiaomi 17 depth timings from that validation pass with the earlier
+  `w8a32` `v0.7.0` assets and full 640×640 maps (current `0.9.3` static INT8 NPU timings are in the top Xiaomi 17 table):
 
   | Depth model | GPU preprocess | GPU inference | GPU post | GPU total   | CPU total |
   | ----------- | -------------- | ------------- | -------- | ----------- | --------- |
@@ -265,8 +265,8 @@ segment/semantic postprocess work from #549 and #550. What was tried, what worke
   | YOLO26l     | 2.9 ms         | 38.4 ms       | 12.7 ms  | **54.1 ms** | 186.5 ms  |
   | YOLO26x     | 2.8 ms         | 62.6 ms       | 12.0 ms  | **77.3 ms** | 287.7 ms  |
 
-  Each row is the mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. Every GPU row compiled fully on the
-  LiteRT GPU, so Depth should use the GPU on this device.
+  Each row is the mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. Every `w8a32` GPU row compiled fully on the
+  LiteRT GPU.
 
 - **Core ML Depth backend sweep**: all five official INT8 Core ML Depth models on the
   [iPhone 17 Pro hardware described above](#iphone-17-pro-core-ml) (iOS 27.0.1). CPU + ANE preferred values request

@@ -36,7 +36,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.9.2
+  ultralytics_yolo: ^0.9.3
   image_picker: ^1.2.1 # For image selection
 ```
 
@@ -284,7 +284,7 @@ final classifications = await classifier.predict(imageBytes);
 
 **Slow detections on Android?**
 
-- Keep `useGpu: true` and verify LiteRT delegate placement in device logs; benchmark non-end-to-end exports (run in FP16 on the GPU delegate) when comparing GPU paths.
+- Keep `useGpu: true` and verify LiteRT delegate placement in device logs (`DispatchDelegate`, `LITERT_CL`, or CPU fallback).
 
 ## 📚 Learn More
 

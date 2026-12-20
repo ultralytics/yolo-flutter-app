@@ -52,15 +52,7 @@ ANDROID_FILES=(
   "yolo26n-pose_int8.tflite"
   "yolo26n-obb_int8.tflite"
 )
-LEGACY_ANDROID_FILES=(
-  "yolo26n_w8a32.tflite"
-  "yolo26n-seg_w8a32.tflite"
-  "yolo26n-sem_w8a32.tflite"
-  "yolo26n-depth_w8a32.tflite"
-  "yolo26n-cls_w8a32.tflite"
-  "yolo26n-pose_w8a32.tflite"
-  "yolo26n-obb_w8a32.tflite"
-)
+LEGACY_ANDROID_FILES=("${ANDROID_FILES[@]/_int8.tflite/_w8a32.tflite}")
 IOS_FILES=(
   "yolo26n.mlpackage.zip"
   "yolo26n-seg.mlpackage.zip"
