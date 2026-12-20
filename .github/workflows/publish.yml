@@ -21,6 +21,7 @@ jobs:
       contents: read
     outputs:
       current_tag: ${{ steps.check_pubdev.outputs.current_tag }}
+      previous_tag: ${{ steps.check_pubdev.outputs.previous_tag }}
     steps:
       - uses: actions/checkout@v7
       - uses: ultralytics/actions/setup-uv@main
@@ -30,10 +31,12 @@ jobs:
         run: |
           import os
           from actions.utils import check_pubdev_version
-          local_version, _, publish = check_pubdev_version()
+          local_version, online_version, publish = check_pubdev_version()
           if publish:
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                   f.write(f"current_tag=v{local_version}\n")
+                  if online_version:
+                      f.write(f"previous_tag=v{online_version}\n")
 
   build:
     needs: check
@@ -62,6 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets._GITHUB_TOKEN }} # trigger publish-on-tag.yml
           CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
+          PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
         run: |
           if tagged=$(git rev-parse --verify --quiet "refs/tags/$CURRENT_TAG^{commit}"); then
             [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::$CURRENT_TAG already points to $tagged"; exit 1; }
@@ -71,5 +75,24 @@ jobs:
           gh auth setup-git
           git config user.name "UltralyticsAssistant"
           git config user.email "web@ultralytics.com"
-          git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)" --trailer "Release-Workflow: publish-on-tag.yml"
+          trailers=(--trailer "Release-Workflow: publish-on-tag.yml")
+          if [ -n "$PREVIOUS_TAG" ]; then
+            trailers+=(--trailer "Previous-Tag: $PREVIOUS_TAG")
+          fi
+          git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)" "${trailers[@]}"
           git push origin "refs/tags/$CURRENT_TAG"
+
+  notify:
+    needs: [check, build]
+    if: always() && needs.check.outputs.current_tag != '' && needs.build.result != 'success' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Notify Failure
+        uses: slackapi/slack-github-action@v4.1.0
+        with:
+          errors: true
+          webhook-type: incoming-webhook
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
+          payload: |
+            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ needs.check.outputs.current_tag }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"

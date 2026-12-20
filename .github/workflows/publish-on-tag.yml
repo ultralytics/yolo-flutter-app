@@ -70,7 +70,11 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
           case "$status" in
             200) exit 0 ;;
-            404) uvx --from ultralytics-actions ultralytics-actions-summarize-release ;;
+            404)
+              PREVIOUS_TAG=$(git tag -l "$CURRENT_TAG" --format='%(trailers:key=Previous-Tag,valueonly)')
+              export PREVIOUS_TAG
+              uvx --from ultralytics-actions ultralytics-actions-summarize-release
+              ;;
             *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
           esac
           title=$(gh release view "$CURRENT_TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || title=""
