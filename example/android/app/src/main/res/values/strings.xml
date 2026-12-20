@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license -->
+
 <resources>
     <string name="title_qualcomm_npu">Snapdragon NPU Runtime</string>
 </resources>

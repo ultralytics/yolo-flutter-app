@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license -->
+
 <!-- Qualcomm Snapdragon SoCs with Hexagon HTP v68-v81 supported by LiteRT 2.5.0 / QAIRT 2.53.0 (Android 12+). -->
 <config:device-targeting-config xmlns:config="http://schemas.android.com/apk/config">
     <config:device-group name="qualcomm_npu">
