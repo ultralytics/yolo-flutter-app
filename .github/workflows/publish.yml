@@ -44,6 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,16 +63,20 @@ jobs:
           # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
           grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
       - name: Push release tag
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets._GITHUB_TOKEN }} # trigger publish-on-tag.yml
+          GITHUB_TOKEN: ${{ github.token }}
           CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
         run: |
+          set -o pipefail
           if tagged=$(git rev-parse --verify --quiet "refs/tags/$CURRENT_TAG^{commit}"); then
             [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::$CURRENT_TAG already points to $tagged"; exit 1; }
             echo "::warning::$CURRENT_TAG already exists. Re-run 'Publish to pub.dev on Tag' to retry publication."
             exit 0
           fi
+          prev_id=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish-on-tag.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].id // 0')
           gh auth setup-git
           git config user.name "UltralyticsAssistant"
           git config user.email "web@ultralytics.com"
@@ -81,6 +86,22 @@ jobs:
           fi
           git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)" "${trailers[@]}"
           git push origin "refs/tags/$CURRENT_TAG"
+          # Hold publish.yml's concurrency lock until publish-on-tag.yml finishes so queued bumps see the new pub.dev version.
+          run_id=""
+          for _ in $(seq 1 12); do
+            run_id=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish-on-tag.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=10" 2>/dev/null \
+              | jq -r --arg tag "$CURRENT_TAG" --argjson prev "$prev_id" '[.workflow_runs[] | select(.head_branch == $tag and .id > $prev)][0].id // empty') || true
+            [ -n "$run_id" ] && break
+            sleep 5
+          done
+          [ -n "$run_id" ] || { echo "::error::Timed out waiting for Publish to pub.dev on Tag to start for $CURRENT_TAG"; exit 1; }
+          status=""
+          for _ in $(seq 1 80); do
+            status=$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null) || status=""
+            [ "$status" = "completed" ] && break
+            sleep 15
+          done
+          [ "$status" = "completed" ] || echo "::warning::Timed out waiting for Publish to pub.dev on Tag run $run_id"
 
   notify:
     needs: [check, build]
