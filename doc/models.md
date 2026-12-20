@@ -61,17 +61,17 @@ constants, docs, and URL tests in the same PR.
 
 Official export properties:
 
-| Property           | TFLite                                        | Core ML                                 |
-| ------------------ | --------------------------------------------- | --------------------------------------- |
-| Model IDs          | `yolo26{n,s,m,l,x}`                           | `yolo26{n,s,m,l,x}`                     |
-| Tasks              | detect, seg, sem, depth, cls, pose, obb       | detect, seg, sem, depth, cls, pose, obb |
-| Format             | `.tflite`                                     | `.mlpackage.zip`                        |
-| Quantization       | static int8 LiteRT (FP32 head outputs)        | int8 Core ML                            |
-| `imgsz`            | `224` cls; `640` others                       | `224` cls; `640` others                 |
-| `nms`              | `None`                                        | `False`                                 |
-| `end2end` metadata | `False`                                       | `False` cls/sem/depth; `True` others    |
-| Calibration        | Task datasets (128 COCO / task calibration)   | exporter default                        |
-| Postprocessing     | Android native                                | Swift/Core ML                           |
+| Property           | TFLite                                      | Core ML                                 |
+| ------------------ | ------------------------------------------- | --------------------------------------- |
+| Model IDs          | `yolo26{n,s,m,l,x}`                         | `yolo26{n,s,m,l,x}`                     |
+| Tasks              | detect, seg, sem, depth, cls, pose, obb     | detect, seg, sem, depth, cls, pose, obb |
+| Format             | `.tflite`                                   | `.mlpackage.zip`                        |
+| Quantization       | static int8 LiteRT (FP32 head outputs)      | int8 Core ML                            |
+| `imgsz`            | `224` cls; `640` others                     | `224` cls; `640` others                 |
+| `nms`              | `None`                                      | `False`                                 |
+| `end2end` metadata | `False`                                     | `False` cls/sem/depth; `True` others    |
+| Calibration        | Task datasets (128 COCO / task calibration) | exporter default                        |
+| Postprocessing     | Android native                              | Swift/Core ML                           |
 
 Export scripts require `ultralytics>=8.4.250`. LiteRT uses `nms=None` for raw one-to-many outputs with Android-side
 NMS. Core ML uses `nms=False` for NMS-free detect, segment, pose, and OBB outputs; classification, semantic, and depth

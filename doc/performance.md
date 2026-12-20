@@ -50,22 +50,23 @@ API 37. Its 3 nm [Snapdragon 8 Elite Gen 5](https://www.qualcomm.com/smartphones
 (SM8850) has an 8-core Qualcomm Oryon CPU (2 Prime cores up to 4.6 GHz and 6 Performance cores up to 3.62 GHz),
 Adreno GPU, and Hexagon NPU.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | NPU<br><sup>int8 LiteRT<br>(ms)</sup>  | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | NPU<br><sup>QNN W8A16<br>(ms)</sup> |
-| ------------- | -------- | --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------- | ----------------------------------- |
-| YOLO26n       | Detect   | 640                         | 15.2<br><sup>1.2 / 13.5 / 0.5</sup>   | **3.8**<br><sup>1.2 / 2.0 / 0.5</sup>  | 10.6<br><sup>1.8 / 6.2 / 2.6</sup>     | 10.2<br><sup>1.9 / 6.0 / 2.3</sup>  |
-| YOLO26n-seg   | Segment  | 640                         | 29.0<br><sup>1.8 / 23.3 / 3.9</sup>   | **9.3**<br><sup>1.8 / 3.8 / 3.7</sup>  | 18.0<br><sup>1.9 / 9.5 / 6.6</sup>     | 16.2<br><sup>2.1 / 8.4 / 5.7</sup>  |
-| YOLO26n-sem   | Semantic | 640                         | 33.2<br><sup>1.8 / 23.2 / 8.2</sup>   | **20.7**<br><sup>1.8 / 10.8 / 8.1</sup>| 30.6<br><sup>1.9 / 20.5 / 8.3</sup>    | 10.8<br><sup>2.0 / 6.2 / 2.6</sup>  |
-| YOLO26n-depth | Depth    | 640                         | 31.7<br><sup>2.2 / 27.0 / 2.5</sup>   | **8.2**<br><sup>2.0 / 3.8 / 2.4</sup>  | 21.9<br><sup>2.1 / 10.1 / 9.8</sup>    | 19.3<br><sup>2.2 / 7.4 / 9.7</sup>  |
-| YOLO26n-cls   | Classify | 224                         | 1.8<br><sup>0.3 / 1.5 / 0.0</sup>     | **0.9**<br><sup>0.3 / 0.6 / 0.0</sup>  | 2.0<br><sup>0.4 / 1.4 / 0.2</sup>      | 0.8<br><sup>0.3 / 0.5 / 0.0</sup>   |
-| YOLO26n-pose  | Pose     | 640                         | 16.1<br><sup>1.2 / 14.6 / 0.2</sup>   | **4.0**<br><sup>1.4 / 2.4 / 0.3</sup>  | 10.0<br><sup>1.8 / 6.7 / 1.4</sup>     | 9.7<br><sup>1.9 / 5.9 / 1.8</sup>   |
-| YOLO26n-obb   | OBB      | 640                         | 16.1<br><sup>1.4 / 14.5 / 0.2</sup>   | **3.1**<br><sup>1.2 / 1.8 / 0.1</sup>  | 10.1<br><sup>2.6 / 5.9 / 1.6</sup>     | 8.1<br><sup>1.9 / 5.1 / 1.0</sup>   |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | NPU<br><sup>int8 LiteRT<br>(ms)</sup>   | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | NPU<br><sup>QNN W8A16<br>(ms)</sup> |
+| ------------- | -------- | --------------------------- | ------------------------------------- | --------------------------------------- | -------------------------------------- | ----------------------------------- |
+| YOLO26n       | Detect   | 640                         | 15.2<br><sup>1.2 / 13.5 / 0.5</sup>   | **3.8**<br><sup>1.2 / 2.0 / 0.5</sup>   | 10.6<br><sup>1.8 / 6.2 / 2.6</sup>     | 10.2<br><sup>1.9 / 6.0 / 2.3</sup>  |
+| YOLO26n-seg   | Segment  | 640                         | 29.0<br><sup>1.8 / 23.3 / 3.9</sup>   | **9.3**<br><sup>1.8 / 3.8 / 3.7</sup>   | 18.0<br><sup>1.9 / 9.5 / 6.6</sup>     | 16.2<br><sup>2.1 / 8.4 / 5.7</sup>  |
+| YOLO26n-sem   | Semantic | 640                         | 33.2<br><sup>1.8 / 23.2 / 8.2</sup>   | **20.7**<br><sup>1.8 / 10.8 / 8.1</sup> | 30.6<br><sup>1.9 / 20.5 / 8.3</sup>    | 10.8<br><sup>2.0 / 6.2 / 2.6</sup>  |
+| YOLO26n-depth | Depth    | 640                         | 31.7<br><sup>2.2 / 27.0 / 2.5</sup>   | **8.2**<br><sup>2.0 / 3.8 / 2.4</sup>   | 21.9<br><sup>2.1 / 10.1 / 9.8</sup>    | 19.3<br><sup>2.2 / 7.4 / 9.7</sup>  |
+| YOLO26n-cls   | Classify | 224                         | 1.8<br><sup>0.3 / 1.5 / 0.0</sup>     | **0.9**<br><sup>0.3 / 0.6 / 0.0</sup>   | 2.0<br><sup>0.4 / 1.4 / 0.2</sup>      | 0.8<br><sup>0.3 / 0.5 / 0.0</sup>   |
+| YOLO26n-pose  | Pose     | 640                         | 16.1<br><sup>1.2 / 14.6 / 0.2</sup>   | **4.0**<br><sup>1.4 / 2.4 / 0.3</sup>   | 10.0<br><sup>1.8 / 6.7 / 1.4</sup>     | 9.7<br><sup>1.9 / 5.9 / 1.8</sup>   |
+| YOLO26n-obb   | OBB      | 640                         | 16.1<br><sup>1.4 / 14.5 / 0.2</sup>   | **3.1**<br><sup>1.2 / 1.8 / 0.1</sup>   | 10.1<br><sup>2.6 / 5.9 / 1.6</sup>     | 8.1<br><sup>1.9 / 5.1 / 1.0</sup>   |
 
 **Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. The `int8 LiteRT` columns use release (R8)
 `ultralytics_yolo` `0.9.3` with the official static INT8 `v0.7.0` assets (Ultralytics `8.4.250` exports), LiteRT 2.5.0
-+ `litert-npu-runtime-qualcomm:2.5.0` + `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
-`isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
-The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
-with `ultralytics_yolo` `0.7.1` on the same device.
+
+- `litert-npu-runtime-qualcomm:2.5.0` + `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
+  `isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
+  The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
+  with `ultralytics_yolo` `0.7.1` on the same device.
 
 ### Pixel 10 LiteRT
 
@@ -75,8 +76,8 @@ an 8-core CPU (1 Prime core up to 3.78 GHz, 5 Performance cores up to 3.05 GHz, 
 2.25 GHz), PowerVR D-Series GPU, and Google TPU. Core clocks and the GPU driver name were read from the benchmark
 device because Google does not publish them in the linked specifications.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>  | GPU<br><sup>int8 LiteRT<br>(ms)</sup> |
-| ------------- | -------- | --------------------------- | -------------------------------------- | ------------------------------------- |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>   | GPU<br><sup>int8 LiteRT<br>(ms)</sup> |
+| ------------- | -------- | --------------------------- | --------------------------------------- | ------------------------------------- |
 | YOLO26n       | Detect   | 640                         | **29.4**<br><sup>1.5 / 27.3 / 0.7</sup> | 53.2<br><sup>3.6 / 45.2 / 4.5</sup>   |
 | YOLO26n-seg   | Segment  | 640                         | **42.6**<br><sup>1.5 / 38.2 / 2.8</sup> | 51.6<br><sup>1.6 / 43.0 / 7.0</sup>   |
 | YOLO26n-sem   | Semantic | 640                         | **47.7**<br><sup>1.5 / 38.4 / 7.9</sup> | 73.4<br><sup>1.6 / 60.1 / 11.7</sup>  |
@@ -101,8 +102,8 @@ and Android 17 / API 37. Its 2 nm [Exynos 2600](https://semiconductor.samsung.co
 has a 10-core Armv9.3 CPU (1 C1-Ultra core up to 3.8 GHz, 3 performance C1-Pro cores up to 3.26 GHz, and 6 efficiency
 C1-Pro cores up to 2.76 GHz), Xclipse 960 GPU, and Samsung NPU.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | GPU<br><sup>int8 LiteRT<br>(ms)</sup>  |
-| ------------- | -------- | --------------------------- | ------------------------------------- | -------------------------------------- |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | GPU<br><sup>int8 LiteRT<br>(ms)</sup>   |
+| ------------- | -------- | --------------------------- | ------------------------------------- | --------------------------------------- |
 | YOLO26n       | Detect   | 640                         | 21.9<br><sup>1.4 / 19.9 / 0.5</sup>   | **14.7**<br><sup>1.4 / 12.5 / 0.8</sup> |
 | YOLO26n-seg   | Segment  | 640                         | 33.0<br><sup>1.3 / 29.3 / 2.4</sup>   | **30.0**<br><sup>1.3 / 24.9 / 3.9</sup> |
 | YOLO26n-sem   | Semantic | 640                         | 36.4<br><sup>1.3 / 27.2 / 7.9</sup>   | **32.9**<br><sup>1.3 / 23.5 / 8.0</sup> |
@@ -126,15 +127,15 @@ LPDDR5X memory and Android 16 / API 36. Its 3 nm
 8-core Armv9.3 CPU (1 C1-Ultra core up to 4.21 GHz, 3 C1-Premium cores up to 3.5 GHz, and 4 C1-Pro cores up to
 2.7 GHz), Mali-G1 Ultra MC12 GPU, and MediaTek NPU 990.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>  | NPU<br><sup>int8 LiteRT<br>(ms)</sup>   |
-| ------------- | -------- | --------------------------- | -------------------------------------- | --------------------------------------- |
-| YOLO26n       | Detect   | 640                         | 23.4<br><sup>1.3 / 21.5 / 0.5</sup>    | **8.9**<br><sup>1.4 / 7.0 / 0.5</sup>   |
-| YOLO26n-seg   | Segment  | 640                         | 64.4<br><sup>2.7 / 56.8 / 4.9</sup>    | **28.6**<br><sup>2.6 / 21.3 / 4.7</sup> |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>   | NPU<br><sup>int8 LiteRT<br>(ms)</sup>   |
+| ------------- | -------- | --------------------------- | --------------------------------------- | --------------------------------------- |
+| YOLO26n       | Detect   | 640                         | 23.4<br><sup>1.3 / 21.5 / 0.5</sup>     | **8.9**<br><sup>1.4 / 7.0 / 0.5</sup>   |
+| YOLO26n-seg   | Segment  | 640                         | 64.4<br><sup>2.7 / 56.8 / 4.9</sup>     | **28.6**<br><sup>2.6 / 21.3 / 4.7</sup> |
 | YOLO26n-sem   | Semantic | 640                         | **37.9**<br><sup>1.4 / 27.6 / 8.9</sup> | 88.4<br><sup>2.6 / 68.9 / 17.0</sup>    |
-| YOLO26n-depth | Depth    | 640                         | 73.2<br><sup>2.8 / 66.1 / 4.3</sup>    | **19.2**<br><sup>2.9 / 12.0 / 4.3</sup> |
-| YOLO26n-cls   | Classify | 224                         | 4.0<br><sup>0.4 / 3.5 / 0.0</sup>      | **2.4**<br><sup>0.4 / 2.0 / 0.1</sup>   |
-| YOLO26n-pose  | Pose     | 640                         | 50.1<br><sup>2.5 / 47.0 / 0.5</sup>    | **13.2**<br><sup>2.5 / 10.1 / 0.6</sup> |
-| YOLO26n-obb   | OBB      | 640                         | 43.6<br><sup>2.6 / 40.7 / 0.4</sup>    | **9.0**<br><sup>2.5 / 6.1 / 0.4</sup>   |
+| YOLO26n-depth | Depth    | 640                         | 73.2<br><sup>2.8 / 66.1 / 4.3</sup>     | **19.2**<br><sup>2.9 / 12.0 / 4.3</sup> |
+| YOLO26n-cls   | Classify | 224                         | 4.0<br><sup>0.4 / 3.5 / 0.0</sup>       | **2.4**<br><sup>0.4 / 2.0 / 0.1</sup>   |
+| YOLO26n-pose  | Pose     | 640                         | 50.1<br><sup>2.5 / 47.0 / 0.5</sup>     | **13.2**<br><sup>2.5 / 10.1 / 0.6</sup> |
+| YOLO26n-obb   | OBB      | 640                         | 43.6<br><sup>2.6 / 40.7 / 0.4</sup>     | **9.0**<br><sup>2.5 / 6.1 / 0.4</sup>   |
 
 **Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using release (R8) `ultralytics_yolo` `0.9.3`
 and the official static INT8 `v0.7.0` assets with `litert-npu-runtime-mediatek:2.5.0`. Every NPU row passed

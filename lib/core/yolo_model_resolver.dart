@@ -249,7 +249,10 @@ class YOLOModelResolver {
   static Directory _officialModelDirectory(Directory documents) {
     final v1 = Directory('${documents.path}/mobile-standard-v1');
     if (_isIosLikePlatform) return v1;
-    for (final stale in [v1, Directory('${documents.path}/mobile-standard-v2')]) {
+    for (final stale in [
+      v1,
+      Directory('${documents.path}/mobile-standard-v2'),
+    ]) {
       if (stale.existsSync()) stale.deleteSync(recursive: true);
     }
     return Directory('${documents.path}/mobile-standard-v3');

@@ -188,7 +188,9 @@ def _install_npu_export_patches(task_name: str) -> None:
     """Install export-time patches so all seven YOLO26 tasks compile cleanly on Qualcomm and MediaTek NPUs."""
     import torch
     from litert_quantizer import qtyping, quantizer, recipe
-    from litert_quantizer.algorithms.uniform_quantize import uniform_quantize_tensor as uqt
+    from litert_quantizer.algorithms.uniform_quantize import (
+        uniform_quantize_tensor as uqt,
+    )
 
     # Floor per-channel symmetric int8 weight scales so folded-BN dead channels with nonzero bias never overflow int32
     # bias quantization (which both degrades depth accuracy and triggers MediaTek MDLA invalid constant data errors).
