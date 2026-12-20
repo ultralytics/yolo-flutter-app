@@ -215,7 +215,7 @@ Android TFLite release 资产由 [`scripts/export-tflite-models.py`](scripts/exp
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
+uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.251"
 uv run python scripts/export-tflite-models.py --verify
 ```
 
@@ -224,10 +224,10 @@ uv run python scripts/export-tflite-models.py --verify
 Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（当应用打包了 LiteRT 的 NPU 运行时优先使用 NPU）。静态 INT8 资产作为官方下载产物，在保持小巧 int8 权重体积的同时可在 Snapdragon 和 MediaTek NPU 上全量编译运行，并在其他设备上回退到 GPU 或 XNNPACK CPU：
 
 ```python
-# Requires ultralytics>=8.4.250
+# Requires ultralytics>=8.4.251
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, nms=None, imgsz=640)
 # 分类模型使用 imgsz=224。
 ```
 

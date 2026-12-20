@@ -41,6 +41,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        ndk {
+            // LiteRT NPU runtimes are arm64-v8a only, and bundletool requires ABI parity across dynamic features.
+            // Keep x86_64 when explicitly targeting an x86_64 emulator (e.g. CI launch smoke test).
+            abiFilters((project.findProperty("target-platform") == "android-x64") ? "x86_64" : "arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -70,11 +75,28 @@ android {
 
     // LiteRT's NPU runtimes (and QNN) load vendor libraries (e.g. Hexagon DSP Skel libraries via ADSP_LIBRARY_PATH)
     // by filesystem path, so they must be extracted to nativeLibraryDir rather than mmapped out of the APK.
-    // qnn-runtime also ships legacy DSP (v66) and QNN GPU backends that LiteRT never loads (it uses HTP + litert-gpu).
+    // LiteRT NPU runtimes are arm64-v8a only and bundletool requires ABI parity across dynamic feature modules, so
+    // exclude other ABIs unless explicitly targeting an x86_64 emulator (e.g. CI launch smoke test).
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so"]
+            if (project.findProperty("target-platform") != "android-x64") {
+                excludes += ["lib/armeabi-v7a/**", "lib/x86_64/**", "lib/x86/**"]
+            }
+            if (qnnEnabled) {
+                excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so", "**/libQnnHtpV85*.so"]
+            }
+        }
+    }
+
+    // Deliver the large Qualcomm QNN runtime (~72 MB) only to supported Snapdragon devices via Play Feature Delivery,
+    // keeping Pixel, Galaxy Exynos, MediaTek, and other Android downloads lean.
+    dynamicFeatures = [":qualcomm_npu"]
+    bundle {
+        deviceTargetingConfig = file("device_targeting_configuration.xml")
+        deviceGroup {
+            enableSplit = true
+            defaultGroup = "other"
         }
     }
 }
@@ -86,15 +108,15 @@ flutter {
 dependencies {
     // Optional ONNX Runtime QNN Execution Provider for context-binary ONNX models (*_qnn.onnx). The plugin declares
     // this compileOnly; opt in (see `qnnEnabled` above) for on-device QNN testing, e.g.:
-    //   ENABLE_QNN=1 flutter build appbundle --release
+    //   ENABLE_QNN=1 flutter build apk --release
     if (qnnEnabled) {
         implementation("com.microsoft.onnxruntime:onnxruntime-android-qnn:1.29.0")
+        implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
+        implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
     }
-    // LiteRT NPU runtimes for Snapdragon and MediaTek; Google Tensor compiles only for allowlisted apps, so it is left
-    // out. qnn-runtime matches LiteRT 2.5.0's QAIRT and overrides ONNX Runtime's transitive 2.42, which predates the
-    // Snapdragon 8 Elite Gen 5 (SM8850).
-    implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
-    implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
+    // LiteRT MediaTek NPU dispatch is ~0.6 MB (uses OS-bundled Neuron), so it stays in the base module. Qualcomm's
+    // QNN runtime lives in the :qualcomm_npu Play Feature Delivery module. Google Tensor compiles only for allowlisted
+    // apps, and Samsung Exynos has no on-device LiteRT compiler.
     implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
 }
 

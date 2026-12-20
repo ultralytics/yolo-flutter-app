@@ -92,7 +92,7 @@ jobs:
         working-directory: example
         env:
           SIGN_RELEASE_WITH_DEBUG_KEY: "true"
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-x64
 
       - name: Enable KVM
         run: |
@@ -117,7 +117,7 @@ jobs:
 
       - name: Build example Android release bundle
         working-directory: example
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --target-platform android-arm64
 
       - name: Verify example Android release bundle
         run: scripts/build_play_store_assets.sh --verify-aab example/build/app/outputs/bundle/release/app-release.aab

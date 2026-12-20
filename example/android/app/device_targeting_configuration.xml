@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qualcomm Snapdragon SoCs with Hexagon HTP v68-v81 supported by LiteRT 2.5.0 / QAIRT 2.53.0 (Android 12+). -->
+<config:device-targeting-config xmlns:config="http://schemas.android.com/apk/config">
+    <config:device-group name="qualcomm_npu">
+        <config:device-selector>
+            <!-- Hexagon HTP v81: Snapdragon 8 Elite Gen 5, 8 Gen 5 -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8850" />
+            <config:system-on-chip manufacturer="QTI" model="SM8850" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8850-AC" />
+            <config:system-on-chip manufacturer="QTI" model="SM8850-AC" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8845" />
+            <config:system-on-chip manufacturer="QTI" model="SM8845" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8845P" />
+            <config:system-on-chip manufacturer="QTI" model="SM8845P" />
+            <!-- Hexagon HTP v79: Snapdragon 8 Elite, 8s Gen 4 -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8750" />
+            <config:system-on-chip manufacturer="QTI" model="SM8750" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8750-AC" />
+            <config:system-on-chip manufacturer="QTI" model="SM8750-AC" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8750-AB" />
+            <config:system-on-chip manufacturer="QTI" model="SM8750-AB" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8735" />
+            <config:system-on-chip manufacturer="QTI" model="SM8735" />
+            <!-- Hexagon HTP v75: Snapdragon 8 Gen 3 -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8650" />
+            <config:system-on-chip manufacturer="QTI" model="SM8650" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8650-AC" />
+            <config:system-on-chip manufacturer="QTI" model="SM8650-AC" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8650-AB" />
+            <config:system-on-chip manufacturer="QTI" model="SM8650-AB" />
+            <!-- Hexagon HTP v73: Snapdragon 8 Gen 2, 8s Gen 3, 7+ Gen 3, 7s Gen 3, 7 Gen 3, 7s Gen 2, 6 Gen 1 -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8635" />
+            <config:system-on-chip manufacturer="QTI" model="SM8635" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8550" />
+            <config:system-on-chip manufacturer="QTI" model="SM8550" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8550-AC" />
+            <config:system-on-chip manufacturer="QTI" model="SM8550-AC" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8550-AB" />
+            <config:system-on-chip manufacturer="QTI" model="SM8550-AB" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7675" />
+            <config:system-on-chip manufacturer="QTI" model="SM7675" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7635" />
+            <config:system-on-chip manufacturer="QTI" model="SM7635" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7550" />
+            <config:system-on-chip manufacturer="QTI" model="SM7550" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7435" />
+            <config:system-on-chip manufacturer="QTI" model="SM7435" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM6450" />
+            <config:system-on-chip manufacturer="QTI" model="SM6450" />
+            <!-- Hexagon HTP v69: Snapdragon 8+ Gen 1, 8 Gen 1, 7+ Gen 2, 7 Gen 1 -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8475" />
+            <config:system-on-chip manufacturer="QTI" model="SM8475" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8450" />
+            <config:system-on-chip manufacturer="QTI" model="SM8450" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7475" />
+            <config:system-on-chip manufacturer="QTI" model="SM7475" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7450" />
+            <config:system-on-chip manufacturer="QTI" model="SM7450" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7425" />
+            <config:system-on-chip manufacturer="QTI" model="SM7425" />
+            <!-- Hexagon HTP v68: Snapdragon 888/888+, 780G, 778G/778G+ -->
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8350" />
+            <config:system-on-chip manufacturer="QTI" model="SM8350" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM8350P" />
+            <config:system-on-chip manufacturer="QTI" model="SM8350P" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7350" />
+            <config:system-on-chip manufacturer="QTI" model="SM7350" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7325" />
+            <config:system-on-chip manufacturer="QTI" model="SM7325" />
+            <config:system-on-chip manufacturer="Qualcomm" model="SM7315" />
+            <config:system-on-chip manufacturer="QTI" model="SM7315" />
+            <config:system-on-chip manufacturer="Qualcomm" model="QCM6490" />
+            <config:system-on-chip manufacturer="QTI" model="QCM6490" />
+        </config:device-selector>
+    </config:device-group>
+</config:device-targeting-config>
