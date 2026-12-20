@@ -264,7 +264,6 @@ class LiteRtModel(
                 val vendor = when (soc.lowercase()) { // devices report e.g. "Mediatek" or "MediaTek"
                     "qualcomm", "qti" -> "Qualcomm"
                     "mediatek" -> "MediaTek"
-                    "google" -> "GoogleTensor"
                     "samsung" -> "Samsung"
                     else -> null
                 }
@@ -276,7 +275,7 @@ class LiteRtModel(
                     } else {
                         // LiteRT loads the first dispatch library in its directory regardless of SoC and stops at the
                         // first compiler plugin that fails, so expose a view of nativeLibraryDir without the other
-                        // vendors' dispatch libraries and compiler plugins (e.g. libLiteRtCompilerPlugin_google_tensor);
+                        // vendors' dispatch libraries and compiler plugins (e.g. libLiteRtCompilerPlugin_MediaTek);
                         // vendor runtimes such as QNN resolve their own libraries from this same directory.
                         val dir = java.io.File(context.codeCacheDir, "litert_npu").apply { deleteRecursively(); mkdirs() }
                         val vendorLib = Regex("libLiteRt(Dispatch|CompilerPlugin)_(.+)\\.so")
