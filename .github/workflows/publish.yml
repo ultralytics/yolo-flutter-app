@@ -34,17 +34,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          import os, subprocess
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
           current_tag = f"v{local_version}"
           needs_release = publish
           if not publish and local_version == online_version:
-              r = subprocess.run(
-                  ["gh", "api", "--paginate", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100", "--jq", ".[] | select(.draft == false) | .tag_name"],
-                  capture_output=True, text=True, check=True,
+              req = Request(
+                  f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{current_tag}",
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "ultralytics-publish"},
               )
-              needs_release = current_tag not in r.stdout.splitlines()
+              try:
+                  urlopen(req, timeout=30)
+              except HTTPError as e:
+                  if e.code != 404:
+                      raise
+                  needs_release = True
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"increment={publish}\ncreate_release={needs_release}\ncurrent_tag={current_tag}\n")
               if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
@@ -96,8 +103,7 @@ jobs:
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          tag_exists=$(git tag -l "$CURRENT_TAG")
-          if [ -z "$tag_exists" ]; then
+          if [ -z "$(git tag -l "$CURRENT_TAG")" ]; then
             if [ "$PUBLISH_PUBDEV" != "True" ]; then
               echo "::error::Tag $CURRENT_TAG does not exist for published version; refusing to push a tag that would re-trigger pub.dev upload"
               exit 1
@@ -106,21 +112,21 @@ jobs:
             git config --global user.email "web@ultralytics.com"
             git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
             git push origin "$CURRENT_TAG"
-          else
-            git checkout --detach "$CURRENT_TAG"
+          elif [ "$(git rev-parse "$CURRENT_TAG^{commit}")" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Tag $CURRENT_TAG points to $(git rev-parse --short "$CURRENT_TAG^{commit}"), not HEAD $(git rev-parse --short HEAD)"
+            exit 1
           fi
-          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
-          if ! printf '%s\n' "$releases" | grep -Fxq "$CURRENT_TAG"; then
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
+          if [ "$status" = "404" ]; then
             ultralytics-actions-summarize-release
-          fi
-          if [ -n "$tag_exists" ]; then
-            python -c 'import os; from actions.utils import check_pubdev_version; tag = os.environ["CURRENT_TAG"]; raise SystemExit(f"::error::Tag {tag} already exists; re-run Publish to pub.dev on Tag to retry pub.dev upload" if check_pubdev_version()[2] else 0)'
+          elif [ "$status" != "200" ]; then
+            echo "Release check failed with HTTP $status" >&2 && exit 1
           fi
           uv cache prune --ci
 
   notify:
-    needs: [check, build, release]
-    if: always() && (needs.check.outputs.increment == 'True' || needs.check.outputs.create_release == 'True') && ((needs.check.outputs.increment == 'True' && needs.build.result != 'success') || needs.release.result != 'success') && github.run_attempt == '1'
+    needs: [check, release]
+    if: always() && needs.check.outputs.create_release == 'True' && needs.release.result != 'success' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
