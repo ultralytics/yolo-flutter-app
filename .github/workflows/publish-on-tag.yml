@@ -76,6 +76,10 @@ jobs:
               releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
               PREVIOUS_TAG=$(git tag -l "v*" --sort=-v:refname --merged "$CURRENT_TAG" | awk -v cur="$CURRENT_TAG" 'NR==FNR{r[$0]=1; next} !p && /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $0 != cur && ($0 in r) {print; p=1}' <(printf '%s\n' "$releases") -)
               PREVIOUS_TAG="$PREVIOUS_TAG" uvx --from ultralytics-actions ultralytics-actions-summarize-release
+              latest=$(printf '%s\n' "$releases" | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' | sort -V | tail -n 1)
+              if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$CURRENT_TAG" "$latest" | sort -V | tail -n 1)" != "$CURRENT_TAG" ]; then
+                gh release edit "$latest" --latest
+              fi
               ;;
             *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
           esac
