@@ -31,3 +31,37 @@ jobs:
           # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
           grep -q 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
       - run: dart pub publish --force
+
+  notify:
+    needs: [build-and-publish]
+    if: always() && github.repository == 'ultralytics/yolo-flutter-app' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Get release title
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          TITLE=$(gh release view "$TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || TITLE=""
+          TITLE=$(printf '%s' "$TITLE" | sed -E "s@#([0-9]+)@<https://github.com/$GH_REPO/pull/\1|#\1>@g")
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+      - name: Notify Success
+        if: needs.build-and-publish.result == 'success'
+        uses: slackapi/slack-github-action@v4.1.0
+        with:
+          webhook-type: incoming-webhook
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
+          payload: |
+            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ✅ `${{ github.repository }}` ${{ steps.release.outputs.title || github.ref_name }}  <https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}|*Release*>  ·  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
+      - name: Notify Failure
+        if: needs.build-and-publish.result != 'success'
+        uses: slackapi/slack-github-action@v4.1.0
+        with:
+          webhook-type: incoming-webhook
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
+          payload: |
+            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ❌ `${{ github.repository }}` ${{ github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"

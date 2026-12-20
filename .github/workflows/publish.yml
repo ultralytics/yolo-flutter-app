@@ -89,44 +89,23 @@ jobs:
             git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
             git push origin "$CURRENT_TAG"
           fi
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
-          if [ "$status" = "404" ]; then
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if ! printf '%s\n' "$releases" | grep -Fxq "$CURRENT_TAG"; then
             ultralytics-actions-summarize-release
-          elif [ "$status" != "200" ]; then
-            echo "Release check failed with HTTP $status" >&2 && exit 1
-          elif [ -n "$tag_exists" ]; then
-            echo "::error::Tag $CURRENT_TAG and release already exist; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
+          fi
+          if [ -n "$tag_exists" ]; then
+            echo "::error::Tag $CURRENT_TAG already exists; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
             exit 1
           fi
           uv cache prune --ci
 
   notify:
     needs: [check, build, release]
-    if: always() && needs.check.outputs.increment == 'True' && github.run_attempt == '1'
+    if: always() && needs.check.outputs.increment == 'True' && (needs.build.result != 'success' || needs.release.result != 'success') && github.run_attempt == '1'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    permissions: {}
     steps:
-      - name: Get release title
-        id: release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.check.outputs.current_tag }}
-        run: |
-          TITLE=$(gh release view "$TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || TITLE=""
-          TITLE=$(printf '%s' "$TITLE" | sed -E "s@#([0-9]+)@<https://github.com/$GH_REPO/pull/\1|#\1>@g")
-          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
-      - name: Notify Success
-        if: needs.build.result == 'success' && needs.release.result == 'success' && github.event_name == 'push'
-        uses: slackapi/slack-github-action@v4.1.0
-        with:
-          webhook-type: incoming-webhook
-          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
-          payload: |
-            text: "<!subteam^S07NKMNECKH> *${{ github.workflow }}* ✅ `${{ github.repository }}` ${{ steps.release.outputs.title || needs.check.outputs.current_tag }}  <https://github.com/${{ github.repository }}/releases/tag/${{ needs.check.outputs.current_tag }}|*Release*>  ·  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>"
       - name: Notify Failure
-        if: needs.build.result != 'success' || needs.release.result != 'success'
         uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook-type: incoming-webhook
