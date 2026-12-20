@@ -40,8 +40,9 @@ class YOLOResolvedModel {
 
 class YOLOModelResolver {
   // Pinned release assets provide reproducible first-use downloads. Update these constants, docs, and URL tests together
-  // when the official model asset set moves to a new release. The official Android assets are LiteRT `_w8a32.tflite`
-  // and opt-in QNN `_qnn.onnx` models on v0.7.0. QNN models use explicit paths rather than model-ID resolution.
+  // when the official model asset set moves to a new release. The official Android assets are static INT8 LiteRT
+  // `_int8.tflite` models (with opt-in QNN `_qnn.onnx` models) on v0.7.0. QNN models use explicit paths rather than
+  // model-ID resolution.
   static const String _androidModelReleaseBaseUrl =
       'https://github.com/ultralytics/yolo-flutter-app/releases/download/v0.7.0';
   static const String _iosModelReleaseBaseUrl =
@@ -65,7 +66,7 @@ class YOLOModelResolver {
     return _OfficialModelArtifact(
       id: id,
       task: task,
-      androidAssetName: '${id}_w8a32.tflite',
+      androidAssetName: '${id}_int8.tflite',
       iosArchiveName: '$id.mlpackage.zip',
     );
   }
@@ -248,8 +249,10 @@ class YOLOModelResolver {
   static Directory _officialModelDirectory(Directory documents) {
     final v1 = Directory('${documents.path}/mobile-standard-v1');
     if (_isIosLikePlatform) return v1;
-    if (v1.existsSync()) v1.deleteSync(recursive: true);
-    return Directory('${documents.path}/mobile-standard-v2');
+    for (final stale in [v1, Directory('${documents.path}/mobile-standard-v2')]) {
+      if (stale.existsSync()) stale.deleteSync(recursive: true);
+    }
+    return Directory('${documents.path}/mobile-standard-v3');
   }
 
   static Future<String> _resolveAndroidOfficialModel(

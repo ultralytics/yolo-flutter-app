@@ -3,7 +3,7 @@
 // On-device CPU/accelerator benchmark harness with optional QNN validation (device + network).
 //
 // Runs every task and enabled backend in one installed app. QNN rows also validate real outputs on
-// bus.jpg. CPU and GPU-preferred rows use the default official w8a32 LiteRT assets (what the app
+// bus.jpg. CPU and GPU-preferred rows use the default official int8 LiteRT assets (what the app
 // ships); QNN rows use release context binaries.
 //
 // Run the shipped models on CPU and GPU-preferred (Android):

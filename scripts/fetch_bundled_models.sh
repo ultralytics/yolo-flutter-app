@@ -13,7 +13,7 @@
 # to override.
 #
 # Usage: fetch_bundled_models.sh <android|ios>
-#   android -> *_w8a32.tflite from the yolo-flutter-app release
+#   android -> *_int8.tflite from the yolo-flutter-app release
 #   ios     -> *.mlpackage.zip from the yolo-ios-app release (the resolver extracts these on first use)
 #
 # Keep the release tags and the nano file list in sync with lib/core/yolo_model_resolver.dart.
@@ -44,6 +44,15 @@ IOS_BASE="https://github.com/ultralytics/yolo-ios-app/releases/download/v8.3.0"
 
 # The nano task family bundled by default.
 ANDROID_FILES=(
+  "yolo26n_int8.tflite"
+  "yolo26n-seg_int8.tflite"
+  "yolo26n-sem_int8.tflite"
+  "yolo26n-depth_int8.tflite"
+  "yolo26n-cls_int8.tflite"
+  "yolo26n-pose_int8.tflite"
+  "yolo26n-obb_int8.tflite"
+)
+LEGACY_ANDROID_FILES=(
   "yolo26n_w8a32.tflite"
   "yolo26n-seg_w8a32.tflite"
   "yolo26n-sem_w8a32.tflite"
@@ -65,11 +74,11 @@ IOS_FILES=(
 if [ "$PLATFORM" = "android" ]; then
   BASE="$ANDROID_BASE"
   FILES=("${ANDROID_FILES[@]}")
-  OTHER_FILES=("${IOS_FILES[@]}")
+  OTHER_FILES=("${IOS_FILES[@]}" "${LEGACY_ANDROID_FILES[@]}")
 else
   BASE="$IOS_BASE"
   FILES=("${IOS_FILES[@]}")
-  OTHER_FILES=("${ANDROID_FILES[@]}")
+  OTHER_FILES=("${ANDROID_FILES[@]}" "${LEGACY_ANDROID_FILES[@]}")
 fi
 
 mkdir -p "$DEST"

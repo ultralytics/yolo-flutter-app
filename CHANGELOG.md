@@ -1,3 +1,18 @@
+## 0.9.3
+
+- **Performance**: Switch official Android YOLO26 LiteRT assets to static INT8 (`*_int8.tflite` on `v0.7.0`, keeping
+  the same compact download size while leaving previous `*_w8a32.tflite` assets untouched). Every task now compiles
+  fully on Snapdragon and MediaTek NPUs (including depth, OBB, and classify), accelerates on GPU, and runs faster on
+  XNNPACK CPU (now up to 6 threads). Android caches refresh once (`mobile-standard-v3`).
+- **Performance**: On Android 12+, `useGpu: true` tries LiteRT 2.5's NPU accelerator before the GPU when the app
+  packages a vendor NPU runtime (`litert-npu-runtime-qualcomm` with `qnn-runtime` 2.53.0, or
+  `litert-npu-runtime-mediatek`) and keeps the NPU only when every op compiles for it (`isNonCpuFullyAccelerated()`).
+- **Performance**: The example app now packages LiteRT's Snapdragon and MediaTek NPU runtimes by default (with
+  `useLegacyPackaging = true` and unused QNN DSP/GPU libs excluded), so Snapdragon and MediaTek phones accelerate all
+  seven YOLO tasks on the NPU out of the box.
+- **Fix**: Bundle the seven nano `.tflite` models before Flutter's asset compilation so clean Android release builds
+  include offline nano models on the first pass.
+
 ## 0.9.2
 
 - **Performance**: Android uses LiteRT 2.5.0 (from 2.3.0) and CameraX 1.7.0, with the other Android libraries at their

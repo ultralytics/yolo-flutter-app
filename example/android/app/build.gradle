@@ -14,14 +14,10 @@ def hasReleaseSigning = keystoreProperties["storeFile"] &&
     (keystoreProperties["keyPassword"] ?: System.getenv("ANDROID_KEY_PASSWORD")) &&
     (keystoreProperties["storePassword"] ?: System.getenv("ANDROID_STORE_PASSWORD"))
 
-// Snapdragon NPU (QNN) runtime is optional and OFF by default — it adds ~230 MB of uncompressed arm64 native libs.
-// Opt in for on-device NPU testing with the ENABLE_QNN env var (reliable through the `flutter` CLI) or a -Pqnn
+// ONNX Runtime QNN support for context-binary ONNX models (*_qnn.onnx) is optional and OFF by default.
+// Opt in for on-device QNN testing with the ENABLE_QNN env var (reliable through the `flutter` CLI) or a -Pqnn
 // Gradle property, e.g.:  ENABLE_QNN=1 flutter build appbundle --release
 def qnnEnabled = project.hasProperty("qnn") || (System.getenv("ENABLE_QNN") in ["1", "true", "TRUE", "yes"])
-// LiteRT NPU dispatch runtimes (Qualcomm, MediaTek) are optional and OFF by default too; Google Tensor compiles only for
-// allowlisted apps, so it is left out. Opt in with the ENABLE_NPU env var or a -Pnpu Gradle property; the plugin then
-// tries the NPU before the GPU for .tflite models.
-def npuEnabled = project.hasProperty("npu") || (System.getenv("ENABLE_NPU") in ["1", "true", "TRUE", "yes"])
 
 kotlin {
     compilerOptions {
@@ -72,12 +68,13 @@ android {
         checkReleaseBuilds false
     }
 
-    // The QNN and LiteRT NPU runtimes load vendor libraries (e.g. the Hexagon DSP Skel libraries via ADSP_LIBRARY_PATH)
-    // by filesystem path, so they must be real files in nativeLibraryDir rather than mmapped out of the APK. Only needed
-    // for those runtimes, so it is off by default — the standard release then packs native libs compressed.
-    packagingOptions {
+    // LiteRT's NPU runtimes (and QNN) load vendor libraries (e.g. Hexagon DSP Skel libraries via ADSP_LIBRARY_PATH)
+    // by filesystem path, so they must be extracted to nativeLibraryDir rather than mmapped out of the APK.
+    // qnn-runtime also ships legacy DSP (v66) and QNN GPU backends that LiteRT never loads (it uses HTP + litert-gpu).
+    packaging {
         jniLibs {
-            useLegacyPackaging = qnnEnabled || npuEnabled
+            useLegacyPackaging = true
+            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so"]
         }
     }
 }
@@ -87,22 +84,18 @@ flutter {
 }
 
 dependencies {
-    // Snapdragon NPU support for QNN context-binary ONNX models (*_qnn.onnx). The plugin declares this compileOnly,
-    // and the runtime adds ~230 MB of uncompressed arm64 native libs, so it is OFF BY DEFAULT to keep the release
-    // AAB lean — QNN acceleration is optional. Opt in (see `qnnEnabled` above) for on-device NPU testing, e.g.:
+    // Optional ONNX Runtime QNN Execution Provider for context-binary ONNX models (*_qnn.onnx). The plugin declares
+    // this compileOnly; opt in (see `qnnEnabled` above) for on-device QNN testing, e.g.:
     //   ENABLE_QNN=1 flutter build appbundle --release
     if (qnnEnabled) {
         implementation("com.microsoft.onnxruntime:onnxruntime-android-qnn:1.29.0")
     }
-    if (qnnEnabled || npuEnabled) {
-        // Match LiteRT 2.5.0's QAIRT and override ONNX Runtime's transitive 2.42, which predates the Snapdragon
-        // 8 Elite Gen 5 (SM8850). QNN context binaries also need a runtime at least as new as their compiler.
-        implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
-    }
-    if (npuEnabled) {
-        implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
-        implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
-    }
+    // LiteRT NPU runtimes for Snapdragon and MediaTek; Google Tensor compiles only for allowlisted apps, so it is left
+    // out. qnn-runtime matches LiteRT 2.5.0's QAIRT and overrides ONNX Runtime's transitive 2.42, which predates the
+    // Snapdragon 8 Elite Gen 5 (SM8850).
+    implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
 }
 
 // Bundle the nano YOLO models into the app at build time. They are NOT committed to git (large binaries, gitignored);
@@ -114,4 +107,6 @@ tasks.register("fetchBundledModels", Exec) {
     commandLine "bash", "${rootProject.projectDir}/../../scripts/fetch_bundled_models.sh", "android"
     ignoreExitValue = true
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn("fetchBundledModels") }
+tasks.matching { it.name == "preBuild" || it.name.startsWith("compileFlutterBuild") }.configureEach {
+    dependsOn("fetchBundledModels")
+}

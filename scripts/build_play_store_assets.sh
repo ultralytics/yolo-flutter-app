@@ -195,13 +195,13 @@ for path in "$MODEL_DIR"/*; do
   [ -f "$path" ] || continue
   case "$(basename "$path")" in
     .gitkeep | \
-      yolo26n_w8a32.tflite | \
-      yolo26n-seg_w8a32.tflite | \
-      yolo26n-sem_w8a32.tflite | \
-      yolo26n-depth_w8a32.tflite | \
-      yolo26n-cls_w8a32.tflite | \
-      yolo26n-pose_w8a32.tflite | \
-      yolo26n-obb_w8a32.tflite) ;;
+      yolo26n_int8.tflite | \
+      yolo26n-seg_int8.tflite | \
+      yolo26n-sem_int8.tflite | \
+      yolo26n-depth_int8.tflite | \
+      yolo26n-cls_int8.tflite | \
+      yolo26n-pose_int8.tflite | \
+      yolo26n-obb_int8.tflite) ;;
     *)
       mv "$path" "$MODEL_STASH_DIR/"
       ;;

@@ -48,13 +48,15 @@ Android inference runs on LiteRT 2.x (Google's rebrand of TensorFlow Lite) via t
 - `useGpu: true` requests hardware acceleration. When the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op of the model compiles for it, the model runs on the NPU. Otherwise the plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU.
 - `useGpu: false` runs on XNNPACK CPU.
 
-The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps (see the [Performance Guide](performance.md)). The example app does this with `ENABLE_NPU=1`:
+The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps, and Samsung Exynos has no published LiteRT Maven runtime or on-device compiler (both run on the GPU; see the [Performance Guide](performance.md)). The example app packages both:
 
 ```groovy
 android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // LiteRT uses only the Hexagon HTP; excluding unused QNN DSP/GPU libs trims the arm64 download.
+            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so"]
         }
     }
 }
@@ -68,19 +70,21 @@ dependencies {
 
 NNAPI is no longer used (it is deprecated and slower).
 
-Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph. A non-end-to-end LiteRT export is still useful for GPU benchmarking (the GPU delegate runs the FP32 graph in FP16):
+Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) keep the compact int8 weight footprint while compiling
+fully on Qualcomm Hexagon and MediaTek Neuron NPUs, as well as LiteRT GPU and XNNPACK CPU backends. To export your own
+static INT8 model:
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
-Here the FP32 model runs in FP16 on the LiteRT GPU delegate, `nms=None` selects the raw one-to-many head and leaves NMS to the plugin (requires `ultralytics>=8.4.142`). Keep `useGpu: true` and verify the actual delegate from LiteRT logs.
-
-On a Galaxy S26, the official `yolo26n_w8a32.tflite` asset compiles fully with the LiteRT OpenCL GPU delegate (`Replacing 414 out of 414 node(s) with delegate (LITERT_CL)`) and takes **15.9 ms** per image (11.5 ms inference); the [performance guide](performance.md) has every task and device.
+`nms=None` selects the raw one-to-many head and leaves NMS to the plugin. Keep `useGpu: true` and verify the actual
+accelerator from LiteRT logs. See the [performance guide](performance.md) for measured NPU, GPU, and CPU timings across
+every task and device.
 
 ### iOS
 

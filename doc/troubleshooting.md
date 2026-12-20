@@ -145,17 +145,17 @@ await controller.setThresholds(
 
 ### Android detections run slow / not on GPU
 
-Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. To compare GPU FP16 throughput, export a non-end-to-end LiteRT model:
+Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and MediaTek NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph. To export a static INT8 LiteRT model:
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
-On a Samsung Galaxy S26, the official `yolo26n_w8a32.tflite` asset compiles fully on the LiteRT OpenCL GPU delegate and takes 15.9 ms per image (11.5 ms inference); see the [performance guide](performance.md) for every task and device. Leave `useGpu: true` (the default), inspect LiteRT logs for `LITERT_CL` or CPU fallback, and benchmark the exact model you plan to ship.
+On a Samsung Galaxy S26, the official `yolo26n_int8.tflite` asset compiles fully on the LiteRT OpenCL GPU delegate and takes 14.7 ms per image (12.5 ms inference); on a Xiaomi 17 (Snapdragon 8 Elite Gen 5), it compiles fully on the Hexagon NPU in 3.8 ms per image (2.0 ms inference). See the [performance guide](performance.md) for every task and device. Leave `useGpu: true` (the default), inspect LiteRT logs for `DispatchDelegate`, `LITERT_CL`, or CPU fallback, and benchmark the exact model you plan to ship.
 
 ## 🧠 Memory Issues
 

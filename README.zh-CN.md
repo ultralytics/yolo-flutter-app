@@ -99,7 +99,7 @@ final results = await yolo.predict(imageBytes);
 
 ## 从 Ultralytics Platform 导入模型
 
-在模型的 Export 选项卡中，点击已完成的 LiteRT 导出（iPhone 使用 Core ML 导出）上的二维码按钮，然后打开应用，点击底部工具栏中的二维码按钮，并将当前相机预览对准二维码。扫码时相机画面会在取景框外变暗；点击 **Cancel** 或再次点击二维码按钮即可恢复实时推理。Android 使用 FP32 或 W8A32 精度的 LiteRT，iPhone 使用 Core ML；导出必须使用 batch 1 和静态输入形状。示例应用会先显示模型信息，经确认后下载，并将模型添加到 **Models** 选择器，支持选择、删除和离线使用。点击当前模型名称，即可选择 **Custom** 自定义导入模型，或在按任务排列的紧凑行中选择任意 **Official** 官方模型的尺寸。顶部在模型名称上方显示任务，并为导入模型标注 **Custom**。**Custom** 分组还提供 **Scan QR** 行，以及打开 Platform 导出指南的帮助按钮。Core AI 导入链接在原生 iOS 应用中打开。
+在模型的 Export 选项卡中，点击已完成的 LiteRT 导出（iPhone 使用 Core ML 导出）上的二维码按钮，然后打开应用，点击底部工具栏中的二维码按钮，并将当前相机预览对准二维码。扫码时相机画面会在取景框外变暗；点击 **Cancel** 或再次点击二维码按钮即可恢复实时推理。Android 使用 INT8、W8A32 或 FP32 精度的 LiteRT，iPhone 使用 Core ML；导出必须使用 batch 1 和静态输入形状。示例应用会先显示模型信息，经确认后下载，并将模型添加到 **Models** 选择器，支持选择、删除和离线使用。点击当前模型名称，即可选择 **Custom** 自定义导入模型，或在按任务排列的紧凑行中选择任意 **Official** 官方模型的尺寸。顶部在模型名称上方显示任务，并为导入模型标注 **Custom**。**Custom** 分组还提供 **Scan QR** 行，以及打开 Platform 导出指南的帮助按钮。Core AI 导入链接在原生 iOS 应用中打开。
 
 导入链接在 24 小时内授权下载单个导出。任何获得链接的人都可以在有效期内下载，已安装的模型在链接过期后仍可使用。每个导出独立安装，名称相同也不会覆盖。应用链接由示例应用处理；插件的解析器和模型选择器仍可使用您自己的下载来源。
 
@@ -121,7 +121,7 @@ final yolo = YOLO(modelPath: YOLO.defaultOfficialModel() ?? 'yolo26n');
 
 | 平台                | 运行时资产                    | Release                                                                                          |
 | ------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| Android             | LiteRT w8a32 `.tflite`        | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
+| Android             | LiteRT int8 `.tflite`         | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | Android NPU（可选） | QNN `*_v73/_v81_qnn.onnx`     | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | iOS                 | Core ML int8 `.mlpackage.zip` | [yolo-ios-app `v8.3.0`](https://github.com/ultralytics/yolo-ios-app/releases/tag/v8.3.0)         |
 
@@ -182,7 +182,7 @@ final yolo = YOLO(
 );
 ```
 
-未添加上述 Gradle 配置时，加载 `_qnn.onnx` 模型会返回明确的错误信息，TFLite 模型不受影响。随附的示例应用同样采用此可选启用方式——默认不包含 QNN 运行时以保持较小的下载体积，如需在设备上测试 NPU 路径，请使用 `ENABLE_QNN=1` 构建（例如 `ENABLE_QNN=1 flutter run --release`）。CPU/GPU/NPU 实测数据与调优说明见[性能指南](doc/performance.md)。
+未添加上述 Gradle 配置时，加载 `_qnn.onnx` 模型会返回明确的错误信息，TFLite 模型不受影响。随附的示例应用默认不包含 `onnxruntime-android-qnn`，如需在设备上测试 `_qnn.onnx` 模型，请使用 `ENABLE_QNN=1` 构建（例如 `ENABLE_QNN=1 flutter run --release`）；对于标准 `.tflite` 模型，示例应用已默认打包 LiteRT 的 Snapdragon 和 MediaTek NPU 运行时（参见 [`useGpu` 指南](doc/use_gpu_feature.md#android)）。CPU/GPU/NPU 实测数据与调优说明见[性能指南](doc/performance.md)。
 
 ## 🧭 官方模型还是自定义模型
 
@@ -209,25 +209,25 @@ final yolo = YOLO(
 
 ### 官方资产维护
 
-Android TFLite release 资产由 [`scripts/export-tflite-models.py`](scripts/export-tflite-models.py) 生成。该脚本定义了官方 YOLO26 任务/尺寸矩阵、w8a32 导出设置（int8 权重、FP32 激活——动态范围量化，无需校准数据）、可选的一次性 TFLite 推理验证，以及可选的 GitHub release 上传。
+Android TFLite release 资产由 [`scripts/export-tflite-models.py`](scripts/export-tflite-models.py) 生成。该脚本定义了官方 YOLO26 任务/尺寸矩阵、静态 INT8 导出设置（int8 权重与 int8 激活、FP32 头部输出，全七项任务均兼容 NPU）、可选的一次性 TFLite 推理验证，以及可选的 GitHub release 上传。
 
 请在 Linux x86 或 macOS 上使用 Python ≥3.10 运行：
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.188"
+uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
 uv run python scripts/export-tflite-models.py --verify
 ```
 
-使用 `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` 替换现有 `.tflite` 资产。QNN 使用 Ultralytics 按相同的任务 `imgsz` 导出；Core ML 资产由 `../yolo-ios-app/scripts/export-models.py` 生成，并替换 iOS `v8.3.0` release 上的现有资产。所有移动端资产的固定输入尺寸统一为：分类任务 224 × 224，其余任务 640 × 640。
+使用 `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` 上传或更新 `.tflite` 资产。QNN 使用 Ultralytics 按相同的任务 `imgsz` 导出；Core ML 资产由 `../yolo-ios-app/scripts/export-models.py` 生成，并替换 iOS `v8.3.0` release 上的现有资产。所有移动端资产的固定输入尺寸统一为：分类任务 224 × 224，其余任务 640 × 640。
 
-Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（仅当应用打包了 LiteRT 的 NPU 运行时才使用 NPU）。w8a32 资产作为官方下载产物（最小的可在 GPU 上编译的 litert 格式）；在受支持的设备上，GPU delegate 会编译整个计算图，否则回退到 CPU。GPU 覆盖仍取决于设备驱动和计算图，因此请在目标硬件上确认 delegate 的放置（GPU delegate 以 FP16 运行计算图）：
+Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（当应用打包了 LiteRT 的 NPU 运行时优先使用 NPU）。静态 INT8 资产作为官方下载产物，在保持小巧 int8 权重体积的同时可在 Snapdragon 和 MediaTek NPU 上全量编译运行，并在其他设备上回退到 GPU 或 XNNPACK CPU：
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # 分类模型使用 imgsz=224。
 ```
 

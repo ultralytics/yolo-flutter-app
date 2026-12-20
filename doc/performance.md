@@ -50,26 +50,24 @@ API 37. Its 3 nm [Snapdragon 8 Elite Gen 5](https://www.qualcomm.com/smartphones
 (SM8850) has an 8-core Qualcomm Oryon CPU (2 Prime cores up to 4.6 GHz and 6 Performance cores up to 3.62 GHz),
 Adreno GPU, and Hexagon NPU.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | NPU<br><sup>QNN W8A16<br>(ms)</sup>    | NPU<br><sup>LiteRT FP32<br>(ms)</sup>  |
-| ------------- | -------- | --------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
-| YOLO26n       | Detect   | 640                         | 36.9<br><sup>1.9 / 32.6 / 2.3</sup>    | 10.6<br><sup>1.8 / 6.2 / 2.6</sup>     | 10.2<br><sup>1.9 / 6.0 / 2.3</sup>     | **10.1**<br><sup>3.5 / 4.0 / 2.5</sup> |
-| YOLO26n-seg   | Segment  | 640                         | 50.5<br><sup>1.9 / 42.9 / 5.8</sup>    | 18.0<br><sup>1.9 / 9.5 / 6.6</sup>     | **16.2**<br><sup>2.1 / 8.4 / 5.7</sup> | 19.2<br><sup>3.6 / 5.9 / 9.7</sup>     |
-| YOLO26n-sem   | Semantic | 640                         | 45.7<br><sup>1.9 / 35.7 / 8.2</sup>    | 30.6<br><sup>1.9 / 20.5 / 8.3</sup>    | **10.8**<br><sup>2.0 / 6.2 / 2.6</sup> | 25.8<br><sup>3.6 / 11.0 / 11.3</sup>   |
-| YOLO26n-depth | Depth    | 640                         | 66.8<br><sup>2.2 / 55.0 / 9.7</sup>    | 21.9<br><sup>2.1 / 10.1 / 9.8</sup>    | **19.3**<br><sup>2.2 / 7.4 / 9.7</sup> | 24.8<br><sup>4.3 / 6.0 / 14.5</sup>    |
-| YOLO26n-cls   | Classify | 224                         | 3.6<br><sup>0.3 / 3.3 / 0.0</sup>      | 2.0<br><sup>0.4 / 1.4 / 0.2</sup>      | **0.8**<br><sup>0.3 / 0.5 / 0.0</sup>  | 1.5<br><sup>0.6 / 0.7 / 0.3</sup>      |
-| YOLO26n-pose  | Pose     | 640                         | 39.9<br><sup>2.0 / 36.5 / 1.4</sup>    | 10.0<br><sup>1.8 / 6.7 / 1.4</sup>     | **9.7**<br><sup>1.9 / 5.9 / 1.8</sup>  | 11.5<br><sup>3.5 / 4.2 / 3.8</sup>     |
-| YOLO26n-obb   | OBB      | 640                         | 36.3<br><sup>2.0 / 33.2 / 1.2</sup>    | 10.1<br><sup>2.6 / 5.9 / 1.6</sup>     | **8.1**<br><sup>1.9 / 5.1 / 1.0</sup>  | 8.2<br><sup>3.5 / 3.7 / 0.9</sup>      |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | NPU<br><sup>int8 LiteRT<br>(ms)</sup>  | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | NPU<br><sup>QNN W8A16<br>(ms)</sup> |
+| ------------- | -------- | --------------------------- | ------------------------------------- | -------------------------------------- | -------------------------------------- | ----------------------------------- |
+| YOLO26n       | Detect   | 640                         | 15.2<br><sup>1.2 / 13.5 / 0.5</sup>   | **3.8**<br><sup>1.2 / 2.0 / 0.5</sup>  | 10.6<br><sup>1.8 / 6.2 / 2.6</sup>     | 10.2<br><sup>1.9 / 6.0 / 2.3</sup>  |
+| YOLO26n-seg   | Segment  | 640                         | 29.0<br><sup>1.8 / 23.3 / 3.9</sup>   | **9.3**<br><sup>1.8 / 3.8 / 3.7</sup>  | 18.0<br><sup>1.9 / 9.5 / 6.6</sup>     | 16.2<br><sup>2.1 / 8.4 / 5.7</sup>  |
+| YOLO26n-sem   | Semantic | 640                         | 33.2<br><sup>1.8 / 23.2 / 8.2</sup>   | **20.7**<br><sup>1.8 / 10.8 / 8.1</sup>| 30.6<br><sup>1.9 / 20.5 / 8.3</sup>    | 10.8<br><sup>2.0 / 6.2 / 2.6</sup>  |
+| YOLO26n-depth | Depth    | 640                         | 31.7<br><sup>2.2 / 27.0 / 2.5</sup>   | **8.2**<br><sup>2.0 / 3.8 / 2.4</sup>  | 21.9<br><sup>2.1 / 10.1 / 9.8</sup>    | 19.3<br><sup>2.2 / 7.4 / 9.7</sup>  |
+| YOLO26n-cls   | Classify | 224                         | 1.8<br><sup>0.3 / 1.5 / 0.0</sup>     | **0.9**<br><sup>0.3 / 0.6 / 0.0</sup>  | 2.0<br><sup>0.4 / 1.4 / 0.2</sup>      | 0.8<br><sup>0.3 / 0.5 / 0.0</sup>   |
+| YOLO26n-pose  | Pose     | 640                         | 16.1<br><sup>1.2 / 14.6 / 0.2</sup>   | **4.0**<br><sup>1.4 / 2.4 / 0.3</sup>  | 10.0<br><sup>1.8 / 6.7 / 1.4</sup>     | 9.7<br><sup>1.9 / 5.9 / 1.8</sup>   |
+| YOLO26n-obb   | OBB      | 640                         | 16.1<br><sup>1.4 / 14.5 / 0.2</sup>   | **3.1**<br><sup>1.2 / 1.8 / 0.1</sup>  | 10.1<br><sup>2.6 / 5.9 / 1.6</sup>     | 8.1<br><sup>1.9 / 5.1 / 1.0</sup>   |
 
-**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using `ultralytics_yolo` `0.7.1` and the
-official `v0.7.0` assets (Ultralytics 8.4.188 exports). Backend order rotates between tasks in one sequential sweep.
-Native logs confirmed that every CPU row used [LiteRT](https://docs.ultralytics.com/integrations/litert) CPU/XNNPACK, every GPU row delegated the complete graph to LiteRT
-OpenCL (`LITERT_CL`), and every [QNN](https://docs.ultralytics.com/integrations/qnn) row used the Hexagon HTP backend. The LiteRT NPU column runs an FP32 export
-(`format=litert` without `quantize`) through `litert-npu-runtime-qualcomm` 2.3.0, which compiles it on the device; the
-first load includes that compile (about 0.3 s for `n`, up to 6 s for `x`). The prototype used LiteRT 2.3, which could
-report an NPU compile even when the graph ran on the GPU, so every NPU row was checked against the GPU time.
-The [opt-in NPU runtime](use_gpu_feature.md#android) now uses LiteRT 2.5's `isNonCpuFullyAccelerated()` check.
+**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. The `int8 LiteRT` columns use release (R8)
+`ultralytics_yolo` `0.9.3` with the official static INT8 `v0.7.0` assets (Ultralytics `8.4.250` exports), LiteRT 2.5.0
++ `litert-npu-runtime-qualcomm:2.5.0` + `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
+`isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
+The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
+with `ultralytics_yolo` `0.7.1` on the same device.
 
-### Pixel 10 w8a32 LiteRT
+### Pixel 10 LiteRT
 
 **Hardware:** [Google Pixel 10](https://store.google.com/product/pixel_10_specs) with 12 GB memory and Android 17 /
 API 37. Its 3 nm [Google Tensor G5](https://blog.google/products-and-platforms/devices/pixel/tensor-g5-pixel-10/) has
@@ -77,53 +75,50 @@ an 8-core CPU (1 Prime core up to 3.78 GHz, 5 Performance cores up to 3.05 GHz, 
 2.25 GHz), PowerVR D-Series GPU, and Google TPU. Core clocks and the GPU driver name were read from the benchmark
 device because Google does not publish them in the linked specifications.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>w8a32 LiteRT<br>(ms)</sup>  | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup>   |
-| ------------- | -------- | --------------------------- | --------------------------------------- | ---------------------------------------- |
-| YOLO26n       | Detect   | 640                         | 36.6<br><sup>1.5 / 33.5 / 1.6</sup>     | **36.5**<br><sup>3.5 / 28.4 / 4.6</sup>  |
-| YOLO26n-seg   | Segment  | 640                         | 53.1<br><sup>1.5 / 45.8 / 5.7</sup>     | **51.5**<br><sup>1.6 / 40.1 / 9.9</sup>  |
-| YOLO26n-sem   | Semantic | 640                         | **57.2**<br><sup>1.5 / 47.7 / 8.0</sup> | 75.9<br><sup>1.8 / 63.4 / 10.8</sup>     |
-| YOLO26n-depth | Depth    | 640                         | 75.0<br><sup>1.6 / 65.1 / 8.3</sup>     | **50.1**<br><sup>1.7 / 33.5 / 14.9</sup> |
-| YOLO26n-cls   | Classify | 224                         | **6.1**<br><sup>0.3 / 5.5 / 0.3</sup>   | 12.1<br><sup>0.9 / 11.0 / 0.1</sup>      |
-| YOLO26n-pose  | Pose     | 640                         | **35.2**<br><sup>1.5 / 31.9 / 1.8</sup> | 38.2<br><sup>3.5 / 29.3 / 5.4</sup>      |
-| YOLO26n-obb   | OBB      | 640                         | **32.7**<br><sup>1.5 / 29.3 / 1.9</sup> | 38.8<br><sup>3.8 / 29.6 / 5.4</sup>      |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>  | GPU<br><sup>int8 LiteRT<br>(ms)</sup> |
+| ------------- | -------- | --------------------------- | -------------------------------------- | ------------------------------------- |
+| YOLO26n       | Detect   | 640                         | **29.4**<br><sup>1.5 / 27.3 / 0.7</sup> | 53.2<br><sup>3.6 / 45.2 / 4.5</sup>   |
+| YOLO26n-seg   | Segment  | 640                         | **42.6**<br><sup>1.5 / 38.2 / 2.8</sup> | 51.6<br><sup>1.6 / 43.0 / 7.0</sup>   |
+| YOLO26n-sem   | Semantic | 640                         | **47.7**<br><sup>1.5 / 38.4 / 7.9</sup> | 73.4<br><sup>1.6 / 60.1 / 11.7</sup>  |
+| YOLO26n-depth | Depth    | 640                         | **50.1**<br><sup>1.6 / 46.1 / 2.3</sup> | 52.4<br><sup>2.2 / 43.9 / 6.3</sup>   |
+| YOLO26n-cls   | Classify | 224                         | **3.3**<br><sup>0.3 / 3.0 / 0.0</sup>   | 19.0<br><sup>1.0 / 17.7 / 0.2</sup>   |
+| YOLO26n-pose  | Pose     | 640                         | **31.3**<br><sup>1.5 / 29.5 / 0.3</sup> | 53.1<br><sup>3.6 / 46.6 / 2.9</sup>   |
+| YOLO26n-obb   | OBB      | 640                         | **28.0**<br><sup>1.5 / 26.4 / 0.2</sup> | 49.4<br><sup>3.8 / 44.5 / 1.1</sup>   |
 
-**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using `ultralytics_yolo` `0.7.1` and the
-official `v0.7.0` assets (Ultralytics 8.4.188 exports). CPU/GPU order alternates between tasks in one sequential sweep.
-Native logs confirmed that every CPU row used LiteRT CPU/XNNPACK and every GPU row delegated the complete graph to LiteRT
-OpenCL (`LITERT_CL`).
+**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using release (R8) `ultralytics_yolo` `0.9.3`
+and the official static INT8 `v0.7.0` assets. Native logs confirmed every CPU row used 6-thread LiteRT XNNPACK and every
+GPU row delegated the complete graph to LiteRT OpenCL (`LITERT_CL`). On Tensor G5's PowerVR GPU, 6-thread XNNPACK INT8
+is faster than OpenCL across all seven tasks (`useGpu: false` opts into CPU).
 The Tensor NPU has no YOLO LiteRT column: on-device compilation fails because Google's EdgeTPU service rejects apps
 that are not on its allowlist, and LiteRT then falls back to the GPU. Google supports Tensor only through
 [ahead-of-time compilation](https://developers.google.com/edge/litert/next/npu) with the
-[Tensor SDK](https://developers.google.com/edge/litert/next/tensor-sdk) beta, which requires sign-up. A third-party
-model precompiled for Tensor G5 ran fully on the NPU from the same non-allowlisted app, but we have not yet compiled or
-measured YOLO this way.
+[Tensor SDK](https://developers.google.com/edge/litert/next/tensor-sdk) beta, which requires sign-up.
 
-### Galaxy S26 Exynos w8a32 LiteRT
+### Galaxy S26 Exynos LiteRT
 
 **Hardware:** [Samsung Galaxy S26](https://www.samsung.com/uk/smartphones/galaxy-s26/) (SM-S942B) with 12 GB memory
 and Android 17 / API 37. Its 2 nm [Exynos 2600](https://semiconductor.samsung.com/processor/mobile-processor/exynos-2600/)
 has a 10-core Armv9.3 CPU (1 C1-Ultra core up to 3.8 GHz, 3 performance C1-Pro cores up to 3.26 GHz, and 6 efficiency
 C1-Pro cores up to 2.76 GHz), Xclipse 960 GPU, and Samsung NPU.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup>  | NPU<br><sup>LiteRT w8a32 AOT<br>(ms)</sup> |
-| ------------- | -------- | --------------------------- | -------------------------------------- | --------------------------------------- | ------------------------------------------ |
-| YOLO26n       | Detect   | 640                         | 30.2<br><sup>1.3 / 27.3 / 1.6</sup>    | 15.9<br><sup>1.4 / 11.5 / 2.9</sup>     | **12.2**<br><sup>1.3 / 8.6 / 2.2</sup>     |
-| YOLO26n-seg   | Segment  | 640                         | 45.6<br><sup>1.3 / 39.1 / 5.2</sup>    | 30.5<br><sup>1.3 / 23.6 / 5.6</sup>     | **17.0**<br><sup>1.4 / 9.7 / 5.8</sup>     |
-| YOLO26n-sem   | Semantic | 640                         | 38.1<br><sup>1.3 / 28.6 / 8.2</sup>    | **26.1**<br><sup>1.3 / 16.8 / 7.9</sup> | 28.3<br><sup>1.7 / 15.1 / 11.5</sup>       |
-| YOLO26n-depth | Depth    | 640                         | 63.5<br><sup>1.4 / 53.6 / 8.4</sup>    | 37.3<br><sup>1.4 / 24.6 / 11.3</sup>    | **28.4**<br><sup>2.1 / 12.9 / 13.4</sup>   |
-| YOLO26n-cls   | Classify | 224                         | 3.8<br><sup>0.2 / 3.4 / 0.2</sup>      | **2.8**<br><sup>0.2 / 2.6 / 0.0</sup>   | 6.1<br><sup>0.5 / 5.2 / 0.4</sup>          |
-| YOLO26n-pose  | Pose     | 640                         | 31.1<br><sup>1.3 / 28.4 / 1.4</sup>    | 18.4<br><sup>1.6 / 13.0 / 3.8</sup>     | **13.5**<br><sup>1.8 / 9.5 / 2.2</sup>     |
-| YOLO26n-obb   | OBB      | 640                         | 27.9<br><sup>1.3 / 25.7 / 0.9</sup>    | 15.3<br><sup>1.9 / 11.4 / 2.1</sup>     | **11.4**<br><sup>1.7 / 8.3 / 1.4</sup>     |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup> | GPU<br><sup>int8 LiteRT<br>(ms)</sup>  |
+| ------------- | -------- | --------------------------- | ------------------------------------- | -------------------------------------- |
+| YOLO26n       | Detect   | 640                         | 21.9<br><sup>1.4 / 19.9 / 0.5</sup>   | **14.7**<br><sup>1.4 / 12.5 / 0.8</sup> |
+| YOLO26n-seg   | Segment  | 640                         | 33.0<br><sup>1.3 / 29.3 / 2.4</sup>   | **30.0**<br><sup>1.3 / 24.9 / 3.9</sup> |
+| YOLO26n-sem   | Semantic | 640                         | 36.4<br><sup>1.3 / 27.2 / 7.9</sup>   | **32.9**<br><sup>1.3 / 23.5 / 8.0</sup> |
+| YOLO26n-depth | Depth    | 640                         | 43.0<br><sup>1.4 / 39.4 / 2.1</sup>   | **24.8**<br><sup>1.4 / 18.9 / 4.4</sup> |
+| YOLO26n-cls   | Classify | 224                         | **2.2**<br><sup>0.2 / 2.0 / 0.0</sup> | 3.5<br><sup>0.3 / 3.2 / 0.0</sup>       |
+| YOLO26n-pose  | Pose     | 640                         | 25.9<br><sup>1.3 / 24.4 / 0.3</sup>   | **16.8**<br><sup>1.6 / 14.4 / 0.8</sup> |
+| YOLO26n-obb   | OBB      | 640                         | 23.1<br><sup>1.3 / 21.7 / 0.2</sup>   | **14.7**<br><sup>1.3 / 13.0 / 0.3</sup> |
 
-**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using `ultralytics_yolo` `0.7.1` and the
-official `v0.7.0` assets (Ultralytics 8.4.188 exports). CPU/GPU order alternates between tasks in one sequential sweep.
-Native logs confirmed that every CPU row used LiteRT CPU/XNNPACK and every GPU row delegated the complete graph to LiteRT
-OpenCL (`LITERT_CL`).
-The NPU column uses the `w8a32` assets compiled ahead of time for the Exynos 2600 (`E9965`) with LiteRT's Samsung
-compiler plugin, run through the prototype NPU build. Samsung has no on-device compiler in LiteRT 2.3, and Google does
-not yet publish a Samsung NPU runtime, so these rows used a dispatch library built from the LiteRT 2.3 sources.
+**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using release (R8) `ultralytics_yolo` `0.9.3`
+and the official static INT8 `v0.7.0` assets. Native logs confirmed every CPU row used 6-thread LiteRT XNNPACK and every
+GPU row delegated the complete graph to LiteRT OpenCL (`LITERT_CL`).
+Samsung Exynos has no on-device LiteRT compiler (only a Linux x86_64 AOT plugin), Google does not yet publish a
+Samsung LiteRT Maven runtime for 2.5.0 (LiteRT 2.5 changed the dispatch C ABI from 2.3), and the Exynos AI LiteCore
+AOT SDK download is currently gated upstream (`google-ai-edge/LiteRT#13366`), so Galaxy Exynos runs on the Xclipse GPU.
 
-### Xiaomi 17T Pro w8a32 LiteRT
+### Xiaomi 17T Pro LiteRT
 
 **Hardware:** [Xiaomi 17T Pro](https://www.mi.com/global/product/xiaomi-17t-pro/specs/) (2602EPTC0G) with 12 GB
 LPDDR5X memory and Android 16 / API 36. Its 3 nm
@@ -131,23 +126,20 @@ LPDDR5X memory and Android 16 / API 36. Its 3 nm
 8-core Armv9.3 CPU (1 C1-Ultra core up to 4.21 GHz, 3 C1-Premium cores up to 3.5 GHz, and 4 C1-Pro cores up to
 2.7 GHz), Mali-G1 Ultra MC12 GPU, and MediaTek NPU 990.
 
-| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>w8a32 LiteRT<br>(ms)</sup> | GPU<br><sup>w8a32 LiteRT<br>(ms)</sup>   | NPU<br><sup>LiteRT FP32<br>(ms)</sup>    |
-| ------------- | -------- | --------------------------- | -------------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| YOLO26n       | Detect   | 640                         | 31.4<br><sup>1.5 / 28.0 / 1.9</sup>    | 25.6<br><sup>1.4 / 22.2 / 2.0</sup>      | **11.0**<br><sup>1.3 / 7.8 / 1.8</sup>   |
-| YOLO26n-seg   | Segment  | 640                         | 77.8<br><sup>2.6 / 65.3 / 9.9</sup>    | 47.4<br><sup>2.6 / 33.6 / 11.3</sup>     | **36.5**<br><sup>2.6 / 23.4 / 10.4</sup> |
-| YOLO26n-sem   | Semantic | 640                         | 81.3<br><sup>2.6 / 62.2 / 16.5</sup>   | **79.3**<br><sup>2.6 / 59.5 / 17.1</sup> | 87.6<br><sup>2.6 / 68.3 / 16.7</sup>     |
-| YOLO26n-depth | Depth    | 640                         | 111.3<br><sup>3.4 / 91.1 / 16.8</sup>  | **55.3**<br><sup>2.8 / 36.3 / 16.1</sup> | —                                        |
-| YOLO26n-cls   | Classify | 224                         | 6.3<br><sup>0.5 / 5.4 / 0.4</sup>      | 8.1<br><sup>0.5 / 7.5 / 0.1</sup>        | **3.2**<br><sup>0.5 / 2.2 / 0.5</sup>    |
-| YOLO26n-pose  | Pose     | 640                         | 53.9<br><sup>2.6 / 49.5 / 1.8</sup>    | 32.8<br><sup>2.7 / 26.7 / 3.4</sup>      | **16.2**<br><sup>2.9 / 11.1 / 2.3</sup>  |
-| YOLO26n-obb   | OBB      | 640                         | 49.5<br><sup>2.7 / 44.4 / 2.4</sup>    | **29.4**<br><sup>2.8 / 22.7 / 3.9</sup>  | —                                        |
+| Model         | Task     | size<br><sup>(pixels)</sup> | CPU<br><sup>int8 LiteRT<br>(ms)</sup>  | NPU<br><sup>int8 LiteRT<br>(ms)</sup>   |
+| ------------- | -------- | --------------------------- | -------------------------------------- | --------------------------------------- |
+| YOLO26n       | Detect   | 640                         | 23.4<br><sup>1.3 / 21.5 / 0.5</sup>    | **8.9**<br><sup>1.4 / 7.0 / 0.5</sup>   |
+| YOLO26n-seg   | Segment  | 640                         | 64.4<br><sup>2.7 / 56.8 / 4.9</sup>    | **28.6**<br><sup>2.6 / 21.3 / 4.7</sup> |
+| YOLO26n-sem   | Semantic | 640                         | **37.9**<br><sup>1.4 / 27.6 / 8.9</sup> | 88.4<br><sup>2.6 / 68.9 / 17.0</sup>    |
+| YOLO26n-depth | Depth    | 640                         | 73.2<br><sup>2.8 / 66.1 / 4.3</sup>    | **19.2**<br><sup>2.9 / 12.0 / 4.3</sup> |
+| YOLO26n-cls   | Classify | 224                         | 4.0<br><sup>0.4 / 3.5 / 0.0</sup>      | **2.4**<br><sup>0.4 / 2.0 / 0.1</sup>   |
+| YOLO26n-pose  | Pose     | 640                         | 50.1<br><sup>2.5 / 47.0 / 0.5</sup>    | **13.2**<br><sup>2.5 / 10.1 / 0.6</sup> |
+| YOLO26n-obb   | OBB      | 640                         | 43.6<br><sup>2.6 / 40.7 / 0.4</sup>    | **9.0**<br><sup>2.5 / 6.1 / 0.4</sup>   |
 
-**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using `ultralytics_yolo` `0.7.1` and the
-official `v0.7.0` assets (Ultralytics 8.4.188 exports). CPU/GPU order alternates between tasks in one sequential sweep.
-Native logs confirmed that every CPU row used LiteRT CPU/XNNPACK and every GPU row delegated the complete graph to LiteRT
-OpenCL (`LITERT_CL`).
-The NPU column uses the same FP32 exports and prototype build as the Xiaomi 17, through
-`litert-npu-runtime-mediatek` 2.3.0. Depth and OBB have no NPU result: the [MediaTek NPU](https://docs.ultralytics.com/integrations/mediatek) compiler rejects their
-exponential and trigonometric ops, and LiteRT runs those graphs on the GPU.
+**Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using release (R8) `ultralytics_yolo` `0.9.3`
+and the official static INT8 `v0.7.0` assets with `litert-npu-runtime-mediatek:2.5.0`. Every NPU row passed
+`isNonCpuFullyAccelerated()` (7/7 full [MediaTek NPU](https://docs.ultralytics.com/integrations/mediatek) execution),
+including depth (NPU-safe `exp` + int8 weight-scale floor), OBB (Taylor `sincos`), and classify (FP16 final linear head).
 
 ### iPhone 17 Pro Core ML
 
@@ -370,15 +362,17 @@ final yolo = YOLO(
 
 On Android, inference runs on LiteRT 2.x with an automatic **NPU → GPU → CPU accelerator ladder**: with `useGpu: true` the plugin compiles the whole model for the NPU when the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op compiles for it, otherwise for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU. (iOS uses Core ML.)
 
-The official YOLO26 Android assets (w8a32 LiteRT) compile on the LiteRT GPU path on supported devices, though GPU coverage still depends on the device driver and graph. For example, a Galaxy S26 compiles the official `yolo26n_w8a32.tflite` fully with the OpenCL delegate (`Replacing 414 out of 414 node(s) with delegate (LITERT_CL)`) and takes 15.9 ms per image (11.5 ms inference). Always confirm delegate placement with device logs instead of assuming a quantization format implies CPU or GPU.
+The official YOLO26 Android assets (static INT8 LiteRT) compile on the NPU on Snapdragon and MediaTek devices when the
+app packages LiteRT's NPU runtimes, and on the LiteRT GPU on other supported devices. For example, a Galaxy S26 compiles
+the official `yolo26n_int8.tflite` fully with the OpenCL delegate (`Replacing 444 out of 444 node(s) with delegate (LITERT_CL)`) and takes 14.7 ms per image (12.5 ms inference). Always confirm delegate placement with device logs instead of assuming a quantization format implies CPU, GPU, or NPU.
 
-non-end-to-end LiteRT exports are still useful for GPU benchmarking (the GPU delegate runs them in FP16):
+non-end-to-end LiteRT exports are still useful for custom benchmarking:
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
@@ -445,7 +439,7 @@ This is the canonical record of the on-device profiling behind the Ultralytics Y
 
 - **Device (ground truth):** Samsung Galaxy S26 (`SM S9420`), Android 16 / API 36.
 - **Build:** Flutter example debug APK, package `com.ultralytics.yolo`.
-- **Model:** the legacy `yolo26n_int8.tflite` detect asset (640x640, `quantize=8`) these camera experiments used; the official assets are now `w8a32` (see the tables above).
+- **Model:** the earlier `yolo26n_int8.tflite` detect asset (640x640, `quantize=8`) these camera experiments used (see the current `0.9.3` static INT8 tables above).
 - **Runtime:** Android LiteRT 2.x `CompiledModel` with `useGpu: true`.
 - **UI:** `YOLOShowcase` real-time camera view with the default task/size controls and threshold sliders.
 - **Numbers:** EMA-smoothed app metrics after the camera and model are warm.
@@ -523,11 +517,11 @@ The app UI correctly showed the resolver failure. To validate the camera/inferen
 
 ### Current Shipped Configuration
 
-- Android official assets: YOLO26 w8a32 `.tflite`, `n/s/m/l/x`, detect/segment/semantic/depth/classify/pose/OBB, hosted on `ultralytics/yolo-flutter-app` release `v0.7.0`.
-- Android export settings: `quantize=w8a32` (int8 weights, FP32 activations — dynamic-range, no calibration), `nms=False, end2end=False` (equivalent to `nms=None` with Ultralytics >=8.4.142); classify `imgsz=224`, all other tasks `imgsz=640`.
-- Android runtime: LiteRT 2.x with NPU -> GPU -> CPU accelerator fallback (the NPU only when the app packages LiteRT's NPU runtime).
+- Android official assets: YOLO26 static INT8 `.tflite` (`*_int8.tflite`), `n/s/m/l/x`, detect/segment/semantic/depth/classify/pose/OBB, hosted on `ultralytics/yolo-flutter-app` release `v0.7.0`.
+- Android export settings: `quantize=8` (static INT8 weights and activations with FP32 head outputs, calibrated on task datasets; classify uses FP16 weights on the final linear head only), `nms=None` with Ultralytics >=8.4.250; classify `imgsz=224`, all other tasks `imgsz=640`.
+- Android runtime: LiteRT 2.5 with NPU -> GPU -> CPU (6-thread XNNPACK) accelerator fallback; the example app packages `litert-npu-runtime-qualcomm:2.5.0` (+ `qnn-runtime:2.53.0`) and `litert-npu-runtime-mediatek:2.5.0` by default.
 - Example UI: controls expose all seven tasks and all five model sizes; model changes use one modal loading overlay for downloads and native model reloads.
-- Bundled models: local/release builds fetch the seven `yolo26n` nano models into `example/assets/models/` at build time (gitignored, not committed; skipped under CI), so nano tasks work offline with no first-run download; larger sizes download on demand.
+- Bundled models: local/release builds fetch the seven `yolo26n*_int8.tflite` nano models into `example/assets/models/` at build time (gitignored, not committed; skipped under CI), so nano tasks work offline with no first-run download; larger sizes download on demand.
 - iOS runtime: with `useGpu: true` (the default) on iOS 16+, Core ML is pinned to `.cpuAndNeuralEngine` (Neural Engine + CPU), not `.all` - avoids GPU contention with the live preview/overlay compositing. iOS 15 and earlier use `.all`; `useGpu: false` pins to `.cpuOnly`.
 
 ### Open Levers

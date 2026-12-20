@@ -27,7 +27,7 @@ flutter run
 
 Example assets come from the same canonical release locations as the package resolver. They autodownload on first use and cache in app storage:
 
-- Android LiteRT w8a32: [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0)
+- Android LiteRT int8: [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0)
 - Android QNN: [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0)
 - iOS Core ML int8: [yolo-ios-app `v8.3.0`](https://github.com/ultralytics/yolo-ios-app/releases/tag/v8.3.0)
 
