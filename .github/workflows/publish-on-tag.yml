@@ -43,17 +43,10 @@ jobs:
             404) ;;
             *) echo "::error::pub.dev returned HTTP $status"; exit 1 ;;
           esac
-          tags=$(git ls-remote --tags --refs origin 'refs/tags/v*' | awk -F/ '/^[^\t]+\trefs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {print $3}')
-          for tag in $tags; do
-            if [ "$tag" != "$GITHUB_REF_NAME" ] && [ "$(printf '%s\n%s\n' "$GITHUB_REF_NAME" "$tag" | sort -V | tail -n 1)" = "$tag" ]; then
-              higher=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/ultralytics_yolo/versions/${tag#v}")
-              case "$higher" in
-                404) ;;
-                200) echo "::error::Refusing to publish $GITHUB_REF_NAME because newer version $tag is already published"; exit 1 ;;
-                *) echo "::error::pub.dev returned HTTP $higher for $tag"; exit 1 ;;
-              esac
-            fi
-          done
+          newest=$(git ls-remote --tags --refs origin 'refs/tags/v*' | awk -F/ '/^[^\t]+\trefs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {print $3}' | sort -V | tail -n 1)
+          if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$GITHUB_REF_NAME" "$newest" | sort -V | tail -n 1)" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Refusing to publish $GITHUB_REF_NAME because newer tag $newest exists"; exit 1
+          fi
           flutter pub get
           dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
           grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
