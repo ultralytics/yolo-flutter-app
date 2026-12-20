@@ -210,7 +210,7 @@ done
 
 (cd "$REPO_ROOT" && flutter pub get)
 (cd "$EXAMPLE_DIR" && flutter pub get)
-(cd "$EXAMPLE_DIR" && flutter build appbundle --release)
+(cd "$EXAMPLE_DIR" && flutter build appbundle --release --target-platform android-arm64)
 
 TMP_STORE_DIR="$(mktemp -d "$STORE_DIR/.tmp-play-store-assets.XXXXXX")"
 

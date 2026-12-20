@@ -73,7 +73,7 @@ Official export properties:
 | Calibration        | Task datasets (128 COCO / task calibration) | exporter default                        |
 | Postprocessing     | Android native                              | Swift/Core ML                           |
 
-Export scripts require `ultralytics>=8.4.250`. LiteRT uses `nms=None` for raw one-to-many outputs with Android-side
+Export scripts require `ultralytics>=8.4.251`. LiteRT uses `nms=None` for raw one-to-many outputs with Android-side
 NMS. Core ML uses `nms=False` for NMS-free detect, segment, pose, and OBB outputs; classification, semantic, and depth
 retain their native outputs. `nms=True` embeds NMS where supported. The `end2end` metadata field describes the
 exported graph; use `nms` to configure exports. Android static `int8` keeps compact int8 weights while compiling fully
@@ -248,7 +248,7 @@ Use Linux x86 or macOS with Python ≥3.10 for LiteRT export.
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
+uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.251"
 uv run python scripts/export-tflite-models.py --verify
 ```
 
@@ -265,10 +265,10 @@ packages LiteRT's NPU runtime). Static `int8` assets are the official download a
 tasks on Snapdragon and MediaTek, and other devices run on the GPU or XNNPACK CPU:
 
 ```python
-# Requires ultralytics>=8.4.250
+# Requires ultralytics>=8.4.251
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 

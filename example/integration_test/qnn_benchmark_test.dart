@@ -6,7 +6,8 @@
 // bus.jpg. CPU and GPU-preferred rows use the default official int8 LiteRT assets (what the app
 // ships); QNN rows use release context binaries.
 //
-// Run the shipped models on CPU and GPU-preferred (Android):
+// Run the shipped models on CPU and GPU-preferred (Android; add ENABLE_QNN=1 on Snapdragon so the
+// direct test APK also bundles LiteRT's Qualcomm NPU runtime, which otherwise ships in :qualcomm_npu):
 //   flutter test integration_test/qnn_benchmark_test.dart -d <device> --dart-define=RUN_BENCH=true
 // Run iOS in profile mode so Swift postprocessing timings are representative:
 //   flutter drive --profile -d <device> --driver=test_driver/integration_test.dart \

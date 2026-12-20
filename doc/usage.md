@@ -124,10 +124,10 @@ final yolo = YOLO(
 On Android, inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and MediaTek NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph:
 
 ```python
-# Requires ultralytics>=8.4.250
+# Requires ultralytics>=8.4.251
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 

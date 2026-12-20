@@ -2,14 +2,14 @@
 """Export official YOLO26 LiteRT (.tflite) assets for the Flutter Android release.
 
 Uses the Ultralytics `format=litert` export (litert-torch + litert-quantizer) with `quantize=8` (static INT8:
-int8 weights + int8 activations, FP32 head outputs), which requires `ultralytics>=8.4.250` and runs on Linux x86 or
+int8 weights + int8 activations, FP32 head outputs), which requires `ultralytics>=8.4.251` and runs on Linux x86 or
 macOS with Python>=3.10. Static INT8 matches w8a32 file size while compiling cleanly on Qualcomm Hexagon and MediaTek
 Neuron NPUs as well as LiteRT GPU and XNNPACK CPU backends.
 
 Usage from the repository root:
 
     uv venv --python 3.12 .venv
-    uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
+    uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.251"
     uv run python scripts/export-tflite-models.py --verify
 """
 
@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -44,17 +43,16 @@ class TaskSpec:
 
     suffix: str
     imgsz: int
-    data: str
 
 
 TASKS: dict[str, TaskSpec] = {
-    "detect": TaskSpec("", 640, "coco128.yaml"),
-    "segment": TaskSpec("-seg", 640, "coco128-seg.yaml"),
-    "semantic": TaskSpec("-sem", 640, "cityscapes8.yaml"),
-    "depth": TaskSpec("-depth", 640, "depth8.yaml"),
-    "classify": TaskSpec("-cls", 224, "imagenet10"),
-    "pose": TaskSpec("-pose", 640, "coco8-pose.yaml"),
-    "obb": TaskSpec("-obb", 640, "dota8.yaml"),
+    "detect": TaskSpec("", 640),
+    "segment": TaskSpec("-seg", 640),
+    "semantic": TaskSpec("-sem", 640),
+    "depth": TaskSpec("-depth", 640),
+    "classify": TaskSpec("-cls", 224),
+    "pose": TaskSpec("-pose", 640),
+    "obb": TaskSpec("-obb", 640),
 }
 
 _TASK_NAMES_CACHE: dict[str, dict[int, str]] = {}
@@ -182,98 +180,15 @@ def display_path(path: Path) -> str:
         return str(path)
 
 
-def _install_npu_export_patches(task_name: str) -> None:
-    """Install export-time patches so all seven YOLO26 tasks compile cleanly on Qualcomm and MediaTek NPUs."""
-    import torch
-    from litert_quantizer import qtyping, quantizer, recipe
-    from litert_quantizer.algorithms.uniform_quantize import (
-        uniform_quantize_tensor as uqt,
-    )
-
-    # Floor per-channel symmetric int8 weight scales so folded-BN dead channels with nonzero bias never overflow int32
-    # bias quantization (which both degrades depth accuracy and triggers MediaTek MDLA invalid constant data errors).
-    orig_scale = uqt.tensor_zp_scale_from_min_max
-
-    def safe_zp_scale(min_value, max_value, num_bits, symmetric, *args, **kwargs):
-        zp, scale = orig_scale(min_value, max_value, num_bits, symmetric, *args, **kwargs)
-        if symmetric and num_bits == 8 and isinstance(scale, np.ndarray) and scale.size > 1:
-            scale = np.maximum(scale, np.float32(1e-5))
-        return zp, scale
-
-    uqt.tensor_zp_scale_from_min_max = safe_zp_scale
-
-    if task_name == "depth":
-        # MediaTek Neuron lacks EXP; sigmoid(x) / sigmoid(-x) equals exp(x) to ~6e-7 on clamped log-depth [-4, 5].
-        orig_exp = torch.exp
-
-        def npu_exp(x, *args, **kwargs):
-            if not args and not kwargs and isinstance(x, torch.Tensor):
-                return torch.sigmoid(x) / torch.sigmoid(-x)
-            return orig_exp(x, *args, **kwargs)
-
-        torch.exp = npu_exp
-    elif task_name == "obb":
-        # MediaTek Neuron lacks SIN/COS/FLOOR/ROUND; Q/DQ rounding reduces unbounded OBB26 angles to [-pi, pi], then
-        # half-angle Taylor + double-angle identities compute sin/cos to ~3e-6 across [-800, 800] rad.
-        import litert_torch  # noqa: F401 - registers torch.ops.quantized_decomposed
-        from ultralytics.nn.modules import OBB
-
-        def decode_bboxes_taylor(self, bboxes, anchors, angle):
-            q = torch.ops.quantized_decomposed
-            turns = q.dequantize_per_tensor(
-                q.quantize_per_tensor(angle / (2 * math.pi), 1.0, 0, -128, 127, torch.int8),
-                1.0,
-                0,
-                -128,
-                127,
-                torch.int8,
-            )
-            h = (angle - (2 * math.pi) * turns) / 2
-            h2 = h * h
-            sin = h * (1 + h2 * (-1 / 6 + h2 * (1 / 120 + h2 * (-1 / 5040 + h2 / 362880))))
-            cos = 1 + h2 * (-1 / 2 + h2 * (1 / 24 + h2 * (-1 / 720 + h2 * (1 / 40320 - h2 / 3628800))))
-            sin, cos = 2 * sin * cos, cos * cos - sin * sin
-            lt, rb = bboxes.split(2, dim=1)
-            xf, yf = ((rb - lt) / 2).split(1, dim=1)
-            xy = torch.cat([xf * cos - yf * sin, xf * sin + yf * cos], dim=1) + anchors
-            return torch.cat([xy, lt + rb], dim=1)
-
-        OBB.decode_bboxes = decode_bboxes_taylor
-    elif task_name == "classify":
-        # Dynamic w8a32 FULLY_CONNECTED fails MediaTek NPU partitioning; FP16 weights preserve FP32 logits on all NPUs.
-        orig_dyn = quantizer.Quantizer.add_dynamic_config
-
-        def fp16_cls_linear(self, regex, operation_name, *args, **kwargs):
-            if operation_name == qtyping.TFLOperationName.FULLY_CONNECTED:
-                self.update_quantization_recipe(
-                    regex=regex,
-                    operation_name=qtyping.TFLOperationName.FULLY_CONNECTED,
-                    algorithm_key=recipe.AlgorithmName.FLOAT_CASTING,
-                    op_config=qtyping.OpQuantizationConfig(
-                        weight_tensor_config=qtyping.TensorQuantizationConfig(
-                            num_bits=16, dtype=qtyping.TensorDataType.FLOAT
-                        ),
-                        compute_precision=qtyping.ComputePrecision.FLOAT,
-                        explicit_dequantize=True,
-                    ),
-                )
-                return None
-            return orig_dyn(self, regex, operation_name, *args, **kwargs)
-
-        quantizer.Quantizer.add_dynamic_config = fp16_cls_linear
-
-
 def export_one(model_id: str, task_name: str, output_dir: Path) -> None:
     """Export one YOLO model to static int8 LiteRT with NPU-compatible ops."""
     from ultralytics import YOLO
 
     task = TASKS[task_name]
-    _install_npu_export_patches(task_name)
     os.chdir(output_dir)
     YOLO(output_dir / f"{model_id}.pt").export(
         format="litert",
         quantize=QUANTIZE,
-        data=task.data,
         nms=None,
         imgsz=task.imgsz,
         batch=1,
@@ -321,7 +236,7 @@ def main() -> None:
     from ultralytics import __version__
     from ultralytics.utils.checks import check_version
 
-    check_version(__version__, ">=8.4.250", name="ultralytics", hard=True)
+    check_version(__version__, ">=8.4.251", name="ultralytics", hard=True)
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     if args.worker_model_id:
@@ -347,7 +262,7 @@ def main() -> None:
                 print(f"\nSkipping {model_id}; asset exists at {display_path(target)}{suffix}")
                 assets.append(target)
                 continue
-            print(f"\nExporting {model_id} ({task_name}, imgsz={task.imgsz}, quantize={QUANT_TAG}, data={task.data})")
+            print(f"\nExporting {model_id} ({task_name}, imgsz={task.imgsz}, quantize={QUANT_TAG})")
             exported = exported_tflite_path(output_dir, model_id)
             if exported is not None and not args.force:
                 print(f"using existing generated {display_path(exported)}")

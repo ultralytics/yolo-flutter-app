@@ -61,7 +61,7 @@ Adreno GPU, and Hexagon NPU.
 | YOLO26n-obb   | OBB      | 640                         | 16.1<br><sup>1.4 / 14.5 / 0.2</sup>   | **3.1**<br><sup>1.2 / 1.8 / 0.1</sup>   | 10.1<br><sup>2.6 / 5.9 / 1.6</sup>     | 8.1<br><sup>1.9 / 5.1 / 1.0</sup>   |
 
 **Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. The `int8 LiteRT` columns use release (R8)
-`ultralytics_yolo` `0.9.3` with the official static INT8 `v0.7.0` assets (Ultralytics `8.4.250` exports), LiteRT 2.5.0
+`ultralytics_yolo` `0.9.3` with the official static INT8 `v0.7.0` assets (Ultralytics `8.4.251` exports), LiteRT 2.5.0
 with `litert-npu-runtime-qualcomm:2.5.0` and `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
 `isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
 The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
@@ -369,10 +369,10 @@ the official `yolo26n_int8.tflite` fully with the OpenCL delegate (`Replacing 44
 non-end-to-end LiteRT exports are still useful for custom benchmarking:
 
 ```python
-# Requires ultralytics>=8.4.250
+# Requires ultralytics>=8.4.251
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
@@ -518,8 +518,8 @@ The app UI correctly showed the resolver failure. To validate the camera/inferen
 ### Current Shipped Configuration
 
 - Android official assets: YOLO26 static INT8 `.tflite` (`*_int8.tflite`), `n/s/m/l/x`, detect/segment/semantic/depth/classify/pose/OBB, hosted on `ultralytics/yolo-flutter-app` release `v0.7.0`.
-- Android export settings: `quantize=8` (static INT8 weights and activations with FP32 head outputs, calibrated on task datasets; classify uses FP16 weights on the final linear head only), `nms=None` with Ultralytics >=8.4.250; classify `imgsz=224`, all other tasks `imgsz=640`.
-- Android runtime: LiteRT 2.5 with NPU -> GPU -> CPU (6-thread XNNPACK) accelerator fallback; the example app packages `litert-npu-runtime-qualcomm:2.5.0` (+ `qnn-runtime:2.53.0`) and `litert-npu-runtime-mediatek:2.5.0` by default.
+- Android export settings: `quantize=8` (static INT8 weights and activations with FP32 head outputs, calibrated on task datasets; classify uses FP16 weights on the final linear head only), `nms=None` with Ultralytics >=8.4.251; classify `imgsz=224`, all other tasks `imgsz=640`.
+- Android runtime: LiteRT 2.5 with NPU -> GPU -> CPU (6-thread XNNPACK) accelerator fallback; the example app packages `litert-npu-runtime-mediatek:2.5.0` (~0.6 MB) in the base module and delivers `litert-npu-runtime-qualcomm:2.5.0` + `qnn-runtime:2.53.0` (~72 MB) only to supported Snapdragon devices via the `:qualcomm_npu` Play Feature Delivery module (`device_targeting_configuration.xml`), keeping non-Snapdragon downloads at ~34 MB.
 - Example UI: controls expose all seven tasks and all five model sizes; model changes use one modal loading overlay for downloads and native model reloads.
 - Bundled models: local/release builds fetch the seven `yolo26n*_int8.tflite` nano models into `example/assets/models/` at build time (gitignored, not committed; skipped under CI), so nano tasks work offline with no first-run download; larger sizes download on demand.
 - iOS runtime: with `useGpu: true` (the default) on iOS 16+, Core ML is pinned to `.cpuAndNeuralEngine` (Neural Engine + CPU), not `.all` - avoids GPU contention with the live preview/overlay compositing. iOS 15 and earlier use `.all`; `useGpu: false` pins to `.cpuOnly`.

@@ -63,7 +63,7 @@ Package: https://pub.dev/packages/ultralytics_yolo
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.9.3
+  ultralytics_yolo: ^0.9.4
 ```
 
 ```bash
@@ -197,7 +197,7 @@ final yolo = YOLO(
 );
 ```
 
-Without the Gradle opt-in, loading a `_qnn.onnx` model fails with a clear error and TFLite models are unaffected. The bundled example app omits `onnxruntime-android-qnn` by default, so build it with `ENABLE_QNN=1` (e.g. `ENABLE_QNN=1 flutter run --release`) to test `_qnn.onnx` models on a device. For standard `.tflite` models, the example app already packages LiteRT's Snapdragon and MediaTek NPU runtimes (see the [`useGpu` guide](doc/use_gpu_feature.md#android)).
+Without the Gradle opt-in, loading a `_qnn.onnx` model fails with a clear error and TFLite models are unaffected. The bundled example app omits `onnxruntime-android-qnn` by default, so build it with `ENABLE_QNN=1` (e.g. `ENABLE_QNN=1 flutter run --release`) to test `_qnn.onnx` models on a device. For standard `.tflite` models, the example app packages MediaTek's NPU runtime in the base module and delivers Snapdragon's via the `:qualcomm_npu` Play Feature Delivery module (use `ENABLE_QNN=1` to include Snapdragon's LiteRT NPU runtime in direct APK/`flutter run` builds too; see the [`useGpu` guide](doc/use_gpu_feature.md#android)).
 See the [performance guide](doc/performance.md) for measured CPU/GPU/NPU numbers and tuning notes.
 
 ## 🧭 Official vs. Custom
@@ -231,7 +231,7 @@ Run it on Linux x86 or macOS with Python ≥3.10:
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
+uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.251"
 uv run python scripts/export-tflite-models.py --verify
 ```
 
@@ -242,10 +242,10 @@ with Ultralytics using the same task-specific `imgsz`. Core ML assets are genera
 Android inference runs on [LiteRT](https://developers.google.com/edge/litert) 2.x through an automatic NPU → GPU → CPU accelerator ladder (the NPU when the app packages LiteRT's NPU runtime). Static INT8 assets are the official download artifacts: they match the compact int8 weight size while accelerating all seven tasks on Snapdragon and MediaTek NPUs as well as GPU and XNNPACK CPU:
 
 ```python
-# Requires ultralytics>=8.4.250
+# Requires ultralytics>=8.4.251
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 

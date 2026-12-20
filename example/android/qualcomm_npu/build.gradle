@@ -1,0 +1,34 @@
+plugins {
+    id "com.android.dynamic-feature"
+}
+
+android {
+    namespace = "com.ultralytics.yolo.example.qualcomm_npu"
+    compileSdk = rootProject.project(":app").android.compileSdk
+
+    defaultConfig {
+        // Match :app's minSdk so AAPT2 package ID assignment stays aligned; API 31+ gating lives in dist:conditions.
+        minSdk = rootProject.project(":app").android.defaultConfig.minSdk
+    }
+
+    buildTypes {
+        profile {
+            matchingFallbacks = ['release']
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // LiteRT loads Qualcomm dispatch and Hexagon Skel libs from nativeLibraryDir via filesystem paths.
+            useLegacyPackaging = true
+            // LiteRT uses Hexagon HTP v68-v81 only; drop unused DSP (v66), QNN GPU, and unreleased v85 libs.
+            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so", "**/libQnnHtpV85*.so"]
+        }
+    }
+}
+
+dependencies {
+    implementation project(":app")
+    implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
+}
