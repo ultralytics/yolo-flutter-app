@@ -46,8 +46,8 @@ class YOLOInstanceManager {
     fun isCurrent(instanceId: String, yolo: YOLO): Boolean = instances[instanceId] === yolo
 
     /** Removes and closes [yolo] if it is still registered for [instanceId], e.g. after its model failed to load. */
-    fun discard(instanceId: String, yolo: YOLO) {
-        if (instances.remove(instanceId, yolo)) yolo.close()
+    suspend fun discard(instanceId: String, yolo: YOLO) {
+        if (instances.remove(instanceId, yolo)) withContext(Dispatchers.IO) { yolo.close() }
     }
 
     /**
