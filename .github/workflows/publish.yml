@@ -18,9 +18,10 @@ jobs:
     if: github.repository == 'ultralytics/yolo-flutter-app' && github.actor == 'glenn-jocher' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     outputs:
       increment: ${{ steps.check_pubdev.outputs.increment }}
+      create_release: ${{ steps.check_pubdev.outputs.create_release }}
       current_tag: ${{ steps.check_pubdev.outputs.current_tag }}
       previous_tag: ${{ steps.check_pubdev.outputs.previous_tag }}
     steps:
@@ -30,16 +31,27 @@ jobs:
       - run: uv pip install --no-cache ultralytics-actions
       - id: check_pubdev
         shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          import os
+          import os, subprocess
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
+          current_tag = f"v{local_version}"
+          r = subprocess.run(
+              ["gh", "api", "--paginate", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100", "--jq", ".[].tag_name"],
+              capture_output=True, text=True, check=True,
+          )
+          release_missing = current_tag not in r.stdout.splitlines()
+          needs_release = publish or (local_version == online_version and release_missing)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"increment={publish}\ncurrent_tag=v{local_version}\n")
+              f.write(f"increment={publish}\ncreate_release={needs_release}\ncurrent_tag={current_tag}\n")
               if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
                   f.write(f"previous_tag=v{online_version}\n")
           if publish:
               print("Ready to publish new version to pub.dev ✅.")
+          elif needs_release:
+              print(f"Missing GitHub release for published version {current_tag} — recovering release ✅.")
 
   build:
     needs: check
@@ -64,7 +76,7 @@ jobs:
 
   release:
     needs: [check, build]
-    if: needs.check.outputs.increment == 'True'
+    if: always() && needs.check.result == 'success' && (needs.build.result == 'success' || (needs.check.outputs.increment != 'True' && needs.check.outputs.create_release == 'True'))
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -78,22 +90,29 @@ jobs:
       - name: Tag and Release
         env:
           GITHUB_TOKEN: ${{ secrets._GITHUB_TOKEN }}
+          PUBLISH_PUBDEV: ${{ needs.check.outputs.increment }}
           CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           tag_exists=$(git tag -l "$CURRENT_TAG")
           if [ -z "$tag_exists" ]; then
+            if [ "$PUBLISH_PUBDEV" != "True" ]; then
+              echo "::error::Tag $CURRENT_TAG does not exist for published version; refusing to push a tag that would re-trigger pub.dev upload"
+              exit 1
+            fi
             git config --global user.name "UltralyticsAssistant"
             git config --global user.email "web@ultralytics.com"
             git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
             git push origin "$CURRENT_TAG"
+          else
+            git checkout --detach "$CURRENT_TAG"
           fi
           releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
           if ! printf '%s\n' "$releases" | grep -Fxq "$CURRENT_TAG"; then
             ultralytics-actions-summarize-release
           fi
-          if [ -n "$tag_exists" ]; then
+          if [ -n "$tag_exists" ] && [ "$PUBLISH_PUBDEV" = "True" ]; then
             echo "::error::Tag $CURRENT_TAG already exists; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
             exit 1
           fi
@@ -101,7 +120,7 @@ jobs:
 
   notify:
     needs: [check, build, release]
-    if: always() && needs.check.outputs.increment == 'True' && (needs.build.result != 'success' || needs.release.result != 'success') && github.run_attempt == '1'
+    if: always() && (needs.check.outputs.increment == 'True' || needs.check.outputs.create_release == 'True') && ((needs.check.outputs.increment == 'True' && needs.build.result != 'success') || needs.release.result != 'success') && github.run_attempt == '1'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
