@@ -38,12 +38,13 @@ jobs:
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
           current_tag = f"v{local_version}"
-          r = subprocess.run(
-              ["gh", "api", "--paginate", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100", "--jq", ".[].tag_name"],
-              capture_output=True, text=True, check=True,
-          )
-          release_missing = current_tag not in r.stdout.splitlines()
-          needs_release = publish or (local_version == online_version and release_missing)
+          needs_release = publish
+          if not publish and local_version == online_version:
+              r = subprocess.run(
+                  ["gh", "api", "--paginate", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100", "--jq", ".[].tag_name"],
+                  capture_output=True, text=True, check=True,
+              )
+              needs_release = current_tag not in r.stdout.splitlines()
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"increment={publish}\ncreate_release={needs_release}\ncurrent_tag={current_tag}\n")
               if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
@@ -76,7 +77,7 @@ jobs:
 
   release:
     needs: [check, build]
-    if: always() && needs.check.result == 'success' && (needs.build.result == 'success' || (needs.check.outputs.increment != 'True' && needs.check.outputs.create_release == 'True'))
+    if: "!cancelled() && needs.check.result == 'success' && (needs.build.result == 'success' || (needs.check.outputs.increment != 'True' && needs.check.outputs.create_release == 'True'))"
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -112,9 +113,8 @@ jobs:
           if ! printf '%s\n' "$releases" | grep -Fxq "$CURRENT_TAG"; then
             ultralytics-actions-summarize-release
           fi
-          if [ -n "$tag_exists" ] && [ "$PUBLISH_PUBDEV" = "True" ]; then
-            echo "::error::Tag $CURRENT_TAG already exists; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
-            exit 1
+          if [ -n "$tag_exists" ]; then
+            python -c 'import os; from actions.utils import check_pubdev_version; tag = os.environ["CURRENT_TAG"]; raise SystemExit(f"::error::Tag {tag} already exists; re-run Publish to pub.dev on Tag to retry pub.dev upload") if check_pubdev_version()[2] else None'
           fi
           uv cache prune --ci
 
