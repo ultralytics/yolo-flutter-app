@@ -166,17 +166,19 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
           // Use classifier options map directly (follows existing pattern)
           val classifierOptions = classifierOptionsMap
 
+          val yolo = instanceManager.loadModel(
+            instanceId, applicationContext, modelPath, task, useGpu, numItemsThreshold, classifierOptions
+          )
           pluginScope.launch {
             try {
-              withContext(Dispatchers.IO) {
-                instanceManager.loadModel(
-                  instanceId, applicationContext, modelPath, task, useGpu, numItemsThreshold, classifierOptions
-                )
-              }
+              // Compiling can take seconds on an NPU, so do it off the main thread
+              withContext(Dispatchers.IO) { yolo.predictorInstance() }
+              check(instanceManager.isCurrent(instanceId, yolo)) { "Instance $instanceId was disposed while loading" }
               result.success(true)
             } catch (e: Exception) {
+              instanceManager.discard(instanceId, yolo)
               Log.e(TAG, "Failed to load model for instance $instanceId", e)
-              result.error("MODEL_NOT_FOUND", e.message ?: "Failed to load model", null)
+              result.error("MODEL_FILE_ERROR", e.message ?: "Failed to load model", null)
             }
           }
         } catch (e: Exception) {

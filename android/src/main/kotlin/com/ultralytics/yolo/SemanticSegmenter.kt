@@ -28,23 +28,27 @@ class SemanticSegmenter(
         loadModelLabels(context, modelPath)?.let { labels = it }
 
         rtModel = InferenceModel.create(context, modelPath, useGpu, "SemanticSegmenter")
+        try {
+            val inDims = rtModel.inputDims
+            val inHeight = if (inDims.size >= 4) inDims[1] else 640
+            val inWidth = if (inDims.size >= 4) inDims[2] else 640
+            inputSize = Size(inWidth, inHeight)
+            modelInputSize = Pair(inWidth, inHeight)
 
-        val inDims = rtModel.inputDims
-        val inHeight = if (inDims.size >= 4) inDims[1] else 640
-        val inWidth = if (inDims.size >= 4) inDims[2] else 640
-        inputSize = Size(inWidth, inHeight)
-        modelInputSize = Pair(inWidth, inHeight)
+            // fp16 semantic models output FLOAT [1, A, B, C]. The int8/uint8 output paths are dropped with LiteRT 2.x.
+            outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
+            // 4D [1, C, H, W]/[1, H, W, C] logits, or a 3D [1, H, W] class map from in-graph-ArgMax exports
+            require((outputShape.size == 4 || outputShape.size == 3) && outputShape[0] == 1) {
+                "Semantic output tensor shape not supported: ${outputShape.joinToString()}"
+            }
 
-        // fp16 semantic models output FLOAT [1, A, B, C]. The int8/uint8 output paths are dropped with LiteRT 2.x.
-        outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
-        // 4D [1, C, H, W]/[1, H, W, C] logits, or a 3D [1, H, W] class map from in-graph-ArgMax exports
-        require((outputShape.size == 4 || outputShape.size == 3) && outputShape[0] == 1) {
-            "Semantic output tensor shape not supported: ${outputShape.joinToString()}"
+            floatInput = FloatArray(inWidth * inHeight * 3)
+            inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
+            intValues = IntArray(inWidth * inHeight)
+        } catch (t: Throwable) {
+            rtModel.close()
+            throw t
         }
-
-        floatInput = FloatArray(inWidth * inHeight * 3)
-        inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
-        intValues = IntArray(inWidth * inHeight)
     }
 
     override fun predict(

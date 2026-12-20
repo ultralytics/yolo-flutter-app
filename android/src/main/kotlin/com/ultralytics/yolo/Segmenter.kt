@@ -60,46 +60,50 @@ class Segmenter(
         }
 
         rtModel = InferenceModel.create(context, modelPath, useGpu, "Segmenter")
+        try {
+            val inDims = rtModel.inputDims
+            val inHeight = if (inDims.size >= 4) inDims[1] else 640
+            val inWidth = if (inDims.size >= 4) inDims[2] else 640
+            inputSize = com.ultralytics.yolo.Size(inWidth, inHeight)
+            modelInputSize = Pair(inWidth, inHeight)
 
-        val inDims = rtModel.inputDims
-        val inHeight = if (inDims.size >= 4) inDims[1] else 640
-        val inWidth = if (inDims.size >= 4) inDims[2] else 640
-        inputSize = com.ultralytics.yolo.Size(inWidth, inHeight)
-        modelInputSize = Pair(inWidth, inHeight)
+            // Segment has two outputs returned in arbitrary order: the detection head (rank 3) and the mask proto (rank 4).
+            val dims = rtModel.outputDims
+            detOutIndex = dims.indexOfFirst { it.size == 3 }.takeIf { it >= 0 } ?: 0
+            maskOutIndex = dims.indexOfFirst { it.size == 4 }.takeIf { it >= 0 } ?: 1
+            val out0Shape = dims.getOrNull(detOutIndex) ?: IntArray(0)
+            val out1Shape = dims.getOrNull(maskOutIndex) ?: IntArray(0)
 
-        // Segment has two outputs returned in arbitrary order: the detection head (rank 3) and the mask proto (rank 4).
-        val dims = rtModel.outputDims
-        detOutIndex = dims.indexOfFirst { it.size == 3 }.takeIf { it >= 0 } ?: 0
-        maskOutIndex = dims.indexOfFirst { it.size == 4 }.takeIf { it >= 0 } ?: 1
-        val out0Shape = dims.getOrNull(detOutIndex) ?: IntArray(0)
-        val out1Shape = dims.getOrNull(maskOutIndex) ?: IntArray(0)
+            // Detection head shape (traditional [1,116,8400] or end-to-end [1,300,38]); kept flat and indexed in place.
+            isEndToEnd = out0Shape[2] < out0Shape[1] && out0Shape[2] >= 6
+            if (isEndToEnd) {
+                out0NumAnchors = out0Shape[1]
+                out0NumFeatures = out0Shape[2]
+            } else {
+                out0NumFeatures = out0Shape[1]
+                out0NumAnchors = out0Shape[2]
+            }
 
-        // Detection head shape (traditional [1,116,8400] or end-to-end [1,300,38]); kept flat and indexed in place.
-        isEndToEnd = out0Shape[2] < out0Shape[1] && out0Shape[2] >= 6
-        if (isEndToEnd) {
-            out0NumAnchors = out0Shape[1]
-            out0NumFeatures = out0Shape[2]
-        } else {
-            out0NumFeatures = out0Shape[1]
-            out0NumAnchors = out0Shape[2]
+            // Mask proto: litert-torch exports are NCHW [1,32,H,W]; legacy onnx2tf are NHWC [1,H,W,32]. Detect from the
+            // channel position (mask-coeff count == maskConfidenceLength) and index accordingly in generateMasks().
+            protoNchw = out1Shape.size == 4 && out1Shape[1] == maskConfidenceLength
+            if (protoNchw) {
+                maskC = out1Shape[1]
+                maskH = out1Shape[2]
+                maskW = out1Shape[3]
+            } else {
+                maskH = out1Shape[1]
+                maskW = out1Shape[2]
+                maskC = out1Shape[3]
+            }
+
+            floatInput = FloatArray(inWidth * inHeight * 3)
+            inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
+            intValues = IntArray(inWidth * inHeight)
+        } catch (t: Throwable) {
+            rtModel.close()
+            throw t
         }
-
-        // Mask proto: litert-torch exports are NCHW [1,32,H,W]; legacy onnx2tf are NHWC [1,H,W,32]. Detect from the
-        // channel position (mask-coeff count == maskConfidenceLength) and index accordingly in generateMasks().
-        protoNchw = out1Shape.size == 4 && out1Shape[1] == maskConfidenceLength
-        if (protoNchw) {
-            maskC = out1Shape[1]
-            maskH = out1Shape[2]
-            maskW = out1Shape[3]
-        } else {
-            maskH = out1Shape[1]
-            maskW = out1Shape[2]
-            maskC = out1Shape[3]
-        }
-
-        floatInput = FloatArray(inWidth * inHeight * 3)
-        inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
-        intValues = IntArray(inWidth * inHeight)
     }
 
     override fun setNumItemsThreshold(n: Int) {

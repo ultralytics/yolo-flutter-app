@@ -54,49 +54,53 @@ class PoseEstimator(
         }
 
         rtModel = InferenceModel.create(context, modelPath, useGpu, "PoseEstimator")
+        try {
+            val inDims = rtModel.inputDims
+            val inHeight = if (inDims.size >= 4) inDims[1] else 640
+            val inWidth = if (inDims.size >= 4) inDims[2] else 640
+            inputSize = com.ultralytics.yolo.Size(inWidth, inHeight)
+            modelInputSize = Pair(inWidth, inHeight)
 
-        val inDims = rtModel.inputDims
-        val inHeight = if (inDims.size >= 4) inDims[1] else 640
-        val inWidth = if (inDims.size >= 4) inDims[2] else 640
-        inputSize = com.ultralytics.yolo.Size(inWidth, inHeight)
-        modelInputSize = Pair(inWidth, inHeight)
-
-        val outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
-        require(outputShape.size >= 3) {
-            "Unexpected pose output shape. Expected [batch, features, anchors] or [batch, anchors, features], Actual=${outputShape.contentToString()}"
-        }
-
-        batchSize = outputShape[0]
-        val featuresFirstPose = isPoseFeatureCount(outputShape[1]) && outputShape[2] > END_TO_END_MAX_ROWS
-        val anchorsFirstPose = isPoseFeatureCount(outputShape[2]) && outputShape[1] > END_TO_END_MAX_ROWS
-        isEndToEnd = !featuresFirstPose && !anchorsFirstPose && isEndToEndFeatureCount(outputShape[2])
-        outputLayout = when {
-            featuresFirstPose -> OutputLayout.FEATURES_FIRST
-            isEndToEnd || anchorsFirstPose -> OutputLayout.ANCHORS_FIRST
-            else -> throw IllegalArgumentException(
-                "Unexpected pose output feature size. Expected 5 + keypoints * 3 features or end-to-end rows, Actual=${outputShape.contentToString()}"
-            )
-        }
-
-        val outFeatures: Int
-        when (outputLayout) {
-            OutputLayout.FEATURES_FIRST -> {
-                outFeatures = outputShape[1]
-                numAnchors = outputShape[2]
+            val outputShape = rtModel.outputDims.getOrNull(0) ?: IntArray(0)
+            require(outputShape.size >= 3) {
+                "Unexpected pose output shape. Expected [batch, features, anchors] or [batch, anchors, features], Actual=${outputShape.contentToString()}"
             }
-            OutputLayout.ANCHORS_FIRST -> {
-                outFeatures = outputShape[2]
-                numAnchors = outputShape[1]
+
+            batchSize = outputShape[0]
+            val featuresFirstPose = isPoseFeatureCount(outputShape[1]) && outputShape[2] > END_TO_END_MAX_ROWS
+            val anchorsFirstPose = isPoseFeatureCount(outputShape[2]) && outputShape[1] > END_TO_END_MAX_ROWS
+            isEndToEnd = !featuresFirstPose && !anchorsFirstPose && isEndToEndFeatureCount(outputShape[2])
+            outputLayout = when {
+                featuresFirstPose -> OutputLayout.FEATURES_FIRST
+                isEndToEnd || anchorsFirstPose -> OutputLayout.ANCHORS_FIRST
+                else -> throw IllegalArgumentException(
+                    "Unexpected pose output feature size. Expected 5 + keypoints * 3 features or end-to-end rows, Actual=${outputShape.contentToString()}"
+                )
             }
+
+            val outFeatures: Int
+            when (outputLayout) {
+                OutputLayout.FEATURES_FIRST -> {
+                    outFeatures = outputShape[1]
+                    numAnchors = outputShape[2]
+                }
+                OutputLayout.ANCHORS_FIRST -> {
+                    outFeatures = outputShape[2]
+                    numAnchors = outputShape[1]
+                }
+            }
+
+            keypointStart = if (isEndToEnd && (outFeatures - 6) % 3 == 0) 6 else BOX_CONF_FEATURES
+            keypointCount = keypointCountFromFeatureCount(outFeatures, keypointStart)
+            outDim2 = outputShape[2]
+
+            floatInput = FloatArray(inWidth * inHeight * 3)
+            inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
+            intValues = IntArray(inWidth * inHeight)
+        } catch (t: Throwable) {
+            rtModel.close()
+            throw t
         }
-
-        keypointStart = if (isEndToEnd && (outFeatures - 6) % 3 == 0) 6 else BOX_CONF_FEATURES
-        keypointCount = keypointCountFromFeatureCount(outFeatures, keypointStart)
-        outDim2 = outputShape[2]
-
-        floatInput = FloatArray(inWidth * inHeight * 3)
-        inputBitmap = Bitmap.createBitmap(inWidth, inHeight, Bitmap.Config.ARGB_8888)
-        intValues = IntArray(inWidth * inHeight)
     }
 
     override fun predict(bitmap: Bitmap, origWidth: Int, origHeight: Int, rotateForCamera: Boolean, isLandscape: Boolean): YOLOResult {
