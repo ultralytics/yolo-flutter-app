@@ -72,9 +72,9 @@ android {
         checkReleaseBuilds false
     }
 
-    // When QNN is enabled the Hexagon DSP loads its Skel libraries via filesystem paths (ADSP_LIBRARY_PATH), so they
-    // must be real files in nativeLibraryDir rather than mmapped out of the APK. Only needed for the QNN runtime, so
-    // it is off by default — the standard release then packs native libs compressed.
+    // The QNN and LiteRT NPU runtimes load vendor libraries (e.g. the Hexagon DSP Skel libraries via ADSP_LIBRARY_PATH)
+    // by filesystem path, so they must be real files in nativeLibraryDir rather than mmapped out of the APK. Only needed
+    // for those runtimes, so it is off by default — the standard release then packs native libs compressed.
     packagingOptions {
         jniLibs {
             useLegacyPackaging = qnnEnabled || npuEnabled

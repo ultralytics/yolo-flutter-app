@@ -8,6 +8,7 @@ import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
@@ -47,7 +48,7 @@ class YOLOInstanceManager {
 
     /** Removes and closes [yolo] if it is still registered for [instanceId], e.g. after its model failed to load. */
     suspend fun discard(instanceId: String, yolo: YOLO) {
-        if (instances.remove(instanceId, yolo)) withContext(Dispatchers.IO) { yolo.close() }
+        if (instances.remove(instanceId, yolo)) close(yolo)
     }
 
     /**
@@ -81,19 +82,15 @@ class YOLOInstanceManager {
         }
     }
 
-    fun predictorInstance(instanceId: String){
-        instances[instanceId]?.let { yolo ->
-            yolo.predictorInstance();
-        }
-    }
-
     /**
      * Disposes a specific instance
      */
     suspend fun dispose(instanceId: String) {
-        val yolo = instances.remove(instanceId) ?: return
-        withContext(Dispatchers.IO) { yolo.close() }
+        instances.remove(instanceId)?.let { close(it) }
     }
+
+    /** Closes a removed instance off the main thread; non-cancellable so a detaching engine cannot skip it. */
+    private suspend fun close(yolo: YOLO) = withContext(NonCancellable + Dispatchers.IO) { yolo.close() }
 
     /**
      * Disposes all instances

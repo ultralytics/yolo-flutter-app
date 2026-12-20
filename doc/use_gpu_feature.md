@@ -48,7 +48,7 @@ Android inference runs on LiteRT 2.x (Google's rebrand of TensorFlow Lite) via t
 - `useGpu: true` requests hardware acceleration. When the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op of the model compiles for it, the model runs on the NPU. Otherwise the plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU.
 - `useGpu: false` runs on XNNPACK CPU.
 
-The plugin adds no NPU runtime itself. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps (see the [Performance Guide](performance.md)). The example app does this with `ENABLE_NPU=1`:
+The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps (see the [Performance Guide](performance.md)). The example app does this with `ENABLE_NPU=1`:
 
 ```groovy
 android {

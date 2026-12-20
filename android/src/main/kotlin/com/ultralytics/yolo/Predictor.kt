@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 
 /**
  * Runtime-agnostic inference model behind the predictors: normalized RGB float32 in, flat float32 outputs out.
- * Implemented by [LiteRtModel] (TFLite on LiteRT, GPU→CPU ladder) and [OrtQnnModel] (QNN context-binary ONNX on the
+ * Implemented by [LiteRtModel] (TFLite on LiteRT, NPU→GPU→CPU ladder) and [OrtQnnModel] (QNN context-binary ONNX on the
  * Snapdragon NPU). [inputDims] is reported in NHWC convention for every backend; [inputUsesNchw] tells predictors
  * whether to write the float input as planar CHW instead of interleaved HWC.
  */

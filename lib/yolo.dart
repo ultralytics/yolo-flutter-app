@@ -38,6 +38,7 @@ class YOLO {
   late final String _instanceId;
   late final MethodChannel _channel;
   bool _isInitialized = false;
+  int _disposals = 0;
 
   /// The unique instance ID for this YOLO instance
   String get instanceId => _instanceId;
@@ -192,7 +193,10 @@ class YOLO {
   ///
   /// throws [ModelLoadingException] if the model file cannot be found
   Future<bool> loadModel() async {
+    final disposals = _disposals;
     await _ensureResolved();
+    // Disposed while the model was resolving (e.g. downloading): don't load it natively.
+    if (disposals != _disposals) return false;
     final success = await _modelManager!.loadModel();
     if (success) {
       _isInitialized = true;
@@ -370,6 +374,7 @@ class YOLO {
   }
 
   Future<void> dispose() async {
+    _disposals++;
     await _modelManager?.dispose();
     YOLOInstanceManager.unregisterInstance(_instanceId);
     _isInitialized = false;

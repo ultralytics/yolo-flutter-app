@@ -508,29 +508,8 @@ class YOLOPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler
         }
       }
 
-      "predictorInstance" -> {
-        val args = call.arguments as? Map<*, *>
-        val instanceId = args?.get("instanceId") as? String ?: "default"
+      "predictorInstance" -> result.success(null) // loadModel already compiles the model
 
-        pluginScope.launch(Dispatchers.IO) {
-
-          try {
-            instanceManager.predictorInstance(instanceId);
-            // Once the work is done, switch back to the main thread before calling result
-            withContext(Dispatchers.Main) {
-              result.success(null)
-            }
-
-          } catch (e:Exception){
-            Log.e(TAG, "Error predictorInstance instance", e)
-            withContext(Dispatchers.Main) {
-              result.error("predictor_instance_error", "Failed to instantiate the predictor: ${e.message}", null)
-            }
-          }
-
-        }
-      }
-      
       else -> result.notImplemented()
     }
   }
