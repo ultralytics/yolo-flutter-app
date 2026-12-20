@@ -27,49 +27,25 @@ class YOLOInstanceManager {
     }
 
     /**
-     * Loads a model for a specific instance (overload without useGpu for backward compatibility)
+     * Loads and compiles a model for a specific instance. Compiling can take seconds (NPU), so call this off the main
+     * thread; it throws if the model cannot be loaded.
      */
     fun loadModel(
         instanceId: String,
         context: Context,
         modelPath: String,
         task: YOLOTask,
-        callback: (Result<Unit>) -> Unit
-    ) {
-        // Call the main implementation with default useGpu = true
-        loadModel(
-            instanceId = instanceId,
-            context = context,
-            modelPath = modelPath,
-            task = task,
-            useGpu = true,
-            classifierOptions = null,
-            callback = callback
-        )
-    }
-
-    /**
-     * Loads a model for a specific instance with GPU control and classifier options
-     */
-    fun loadModel(
-        instanceId: String,
-        context: Context,
-        modelPath: String,
-        task: YOLOTask,
-        useGpu: Boolean = true,
-        numItemsThreshold: Int = 30,
-        classifierOptions: Map<String, Any>?,
-        callback: (Result<Unit>) -> Unit
+        useGpu: Boolean,
+        numItemsThreshold: Int,
+        classifierOptions: Map<String, Any>?
     ) {
         try {
-            instances.putIfAbsent(
-                instanceId,
+            instances.getOrPut(instanceId) {
                 YOLO(context, modelPath, task, emptyList(), useGpu, numItemsThreshold, classifierOptions)
-            )
-            callback(Result.success(Unit))
+            }.predictorInstance()
         } catch (e: Exception) {
-            Log.e(tag, "Failed to load model for instance $instanceId: ${e.message}")
-            callback(Result.failure(e))
+            instances.remove(instanceId)?.close()
+            throw e
         }
     }
 

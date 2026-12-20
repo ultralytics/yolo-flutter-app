@@ -274,12 +274,17 @@ class LiteRtModel(
                     if (vendor == null || !dispatch.exists()) {
                         null
                     } else {
-                        // LiteRT loads the first dispatch library in its directory regardless of SoC, so expose a view
-                        // of nativeLibraryDir without the other vendors' dispatch libraries (vendor runtimes such as
-                        // QNN resolve their own libraries from this same directory).
+                        // LiteRT loads the first dispatch library in its directory regardless of SoC and stops at the
+                        // first compiler plugin that fails, so expose a view of nativeLibraryDir without the other
+                        // vendors' dispatch libraries and compiler plugins (e.g. libLiteRtCompilerPlugin_google_tensor);
+                        // vendor runtimes such as QNN resolve their own libraries from this same directory.
                         val dir = java.io.File(context.codeCacheDir, "litert_npu").apply { deleteRecursively(); mkdirs() }
+                        val vendorLib = Regex("libLiteRt(Dispatch|CompilerPlugin)_(.+)\\.so")
                         libDir.listFiles()!!
-                            .filter { !it.name.startsWith("libLiteRtDispatch_") || it == dispatch }
+                            .filter { f ->
+                                val other = vendorLib.matchEntire(f.name)?.groupValues?.get(2)?.replace("_", "")
+                                other == null || other.equals(vendor, ignoreCase = true)
+                            }
                             .forEach { android.system.Os.symlink(it.path, java.io.File(dir, it.name).path) }
                         Environment.create(context.applicationContext, VendorNpuLibraries(dir.path))
                     }
