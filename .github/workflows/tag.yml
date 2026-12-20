@@ -27,6 +27,10 @@ on:
         type: boolean
         default: true
 
+concurrency:
+  group: pub-dev
+  queue: max
+
 jobs:
   tag-and-release:
     if: github.repository == 'ultralytics/yolo-flutter-app' && github.actor == 'glenn-jocher'

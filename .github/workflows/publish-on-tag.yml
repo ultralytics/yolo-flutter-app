@@ -1,33 +1,109 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
-# Publish package to pub.dev https://pub.dev/packages/ultralytics_yolo on tag changes
-
 name: Publish to pub.dev on Tag
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
+
+concurrency:
+  group: pub-dev
+  queue: max
 
 jobs:
   build-and-publish:
+    if: github.repository == 'ultralytics/yolo-flutter-app' && github.event.created
+    outputs:
+      release: ${{ steps.tag.outputs.release }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - uses: actions/checkout@v7
+      - id: tag
+        shell: bash
+        run: |
+          version=$(yq -e -o=json '.version' pubspec.yaml | jq -r 'strings')
+          [ "$version" = "${GITHUB_REF_NAME#v}" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml ($version)"; exit 1; }
+          # tag.yml owns releases and success notifications for manual tags.
+          owner=$(git tag -l "$GITHUB_REF_NAME" --format='%(trailers:key=Release-Workflow,valueonly)')
+          if [ "$owner" = "publish-on-tag.yml" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; fi
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
           cache: true
       - uses: dart-lang/setup-dart@v1
-      - run: flutter pub get
-      - name: Validate pub.dev package (includes the iOS Swift Package)
+      - name: Publish to pub.dev
         shell: bash
         run: |
-          set -o pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/ultralytics_yolo/versions/${GITHUB_REF_NAME#v}")
+          case "$status" in
+            200) echo "$GITHUB_REF_NAME is already published"; exit 0 ;;
+            404) ;;
+            *) echo "::error::pub.dev returned HTTP $status"; exit 1 ;;
+          esac
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid package tag: $GITHUB_REF_NAME"; exit 1; }
+          flutter pub get
           dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
-          # Guarantee the SwiftPM manifest ships in the published archive so iOS apps can resolve the plugin from pub.dev.
-          grep -q 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
-      - run: dart pub publish --force
+          grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
+          newest=$(git ls-remote --tags --refs origin 'refs/tags/v*' | awk -F/ '/^[^\t]+\trefs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {print $3}' | sort -V | tail -n 1)
+          if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$GITHUB_REF_NAME" "$newest" | sort -V | tail -n 1)" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Refusing to publish $GITHUB_REF_NAME because newer tag $newest exists"; exit 1
+          fi
+          dart pub publish --force
+
+  release:
+    needs: build-and-publish
+    if: needs.build-and-publish.outputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      message: ${{ steps.release.outputs.message }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ultralytics/actions/setup-uv@main
+      - id: release
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ github.ref_name }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          latest=$(printf '%s\n' "$releases" | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' | sort -V | tail -n 1)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
+          case "$status" in
+            200) ;;
+            404)
+              PREVIOUS_TAG=$(git tag -l "v*" --sort=-v:refname --merged "$CURRENT_TAG" | awk -v cur="$CURRENT_TAG" 'NR==FNR{r[$0]=1; next} !p && /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $0 != cur && ($0 in r) {print; p=1}' <(printf '%s\n' "$releases") -)
+              PREVIOUS_TAG="$PREVIOUS_TAG" uvx --from ultralytics-actions ultralytics-actions-summarize-release
+              ;;
+            *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
+          esac
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$CURRENT_TAG" "$latest" | sort -V | tail -n 1)" != "$CURRENT_TAG" ]; then
+            gh release edit "$latest" --latest
+          fi
+          if [ "$status" = "200" ]; then exit 0; fi
+          title=$(gh release view "$CURRENT_TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || title=""
+          title=$(printf '%s' "${title:-$CURRENT_TAG}" | sed -E "s@#([0-9]+)@<https://github.com/$GITHUB_REPOSITORY/pull/\1|#\1>@g")
+          echo "message=$title  <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$CURRENT_TAG|*Release*>  · " >> "$GITHUB_OUTPUT"
+
+  notify:
+    needs: [build-and-publish, release]
+    if: (failure() && github.run_attempt == '1') || needs.release.outputs.message != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: slackapi/slack-github-action@v4.1.0
+        with:
+          errors: true
+          webhook-type: incoming-webhook
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
+          payload: |
+            text: >-
+              <!subteam^S07NKMNECKH> *${{ github.workflow }}* ${{ needs.release.result == 'success' && '✅' || '❌' }} `${{ github.repository }}` ${{ needs.release.outputs.message || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>
