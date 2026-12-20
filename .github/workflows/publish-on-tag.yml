@@ -69,20 +69,21 @@ jobs:
           CURRENT_TAG: ${{ github.ref_name }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          latest=$(printf '%s\n' "$releases" | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' | sort -V | tail -n 1)
           status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
           case "$status" in
-            200) exit 0 ;;
+            200) ;;
             404)
-              releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
               PREVIOUS_TAG=$(git tag -l "v*" --sort=-v:refname --merged "$CURRENT_TAG" | awk -v cur="$CURRENT_TAG" 'NR==FNR{r[$0]=1; next} !p && /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $0 != cur && ($0 in r) {print; p=1}' <(printf '%s\n' "$releases") -)
               PREVIOUS_TAG="$PREVIOUS_TAG" uvx --from ultralytics-actions ultralytics-actions-summarize-release
-              latest=$(printf '%s\n' "$releases" | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' | sort -V | tail -n 1)
-              if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$CURRENT_TAG" "$latest" | sort -V | tail -n 1)" != "$CURRENT_TAG" ]; then
-                gh release edit "$latest" --latest
-              fi
               ;;
             *) echo "::error::GitHub returned HTTP $status"; exit 1 ;;
           esac
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$CURRENT_TAG" "$latest" | sort -V | tail -n 1)" != "$CURRENT_TAG" ]; then
+            gh release edit "$latest" --latest
+          fi
+          if [ "$status" = "200" ]; then exit 0; fi
           title=$(gh release view "$CURRENT_TAG" --json name -q .name 2>/dev/null | tr -d '\n\r"\\') || title=""
           title=$(printf '%s' "${title:-$CURRENT_TAG}" | sed -E "s@#([0-9]+)@<https://github.com/$GITHUB_REPOSITORY/pull/\1|#\1>@g")
           echo "message=$title  <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$CURRENT_TAG|*Release*>  · " >> "$GITHUB_OUTPUT"
