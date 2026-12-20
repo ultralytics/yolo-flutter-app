@@ -194,8 +194,8 @@ def _install_npu_export_patches(task_name: str) -> None:
     # bias quantization (which both degrades depth accuracy and triggers MediaTek MDLA invalid constant data errors).
     orig_scale = uqt.tensor_zp_scale_from_min_max
 
-    def safe_zp_scale(min_val, max_val, num_bits, symmetric, *args, **kwargs):
-        zp, scale = orig_scale(min_val, max_val, num_bits, symmetric, *args, **kwargs)
+    def safe_zp_scale(min_value, max_value, num_bits, symmetric, *args, **kwargs):
+        zp, scale = orig_scale(min_value, max_value, num_bits, symmetric, *args, **kwargs)
         if symmetric and num_bits == 8 and isinstance(scale, np.ndarray) and scale.size > 1:
             scale = np.maximum(scale, np.float32(1e-5))
         return zp, scale
@@ -213,23 +213,32 @@ def _install_npu_export_patches(task_name: str) -> None:
 
         torch.exp = npu_exp
     elif task_name == "obb":
-        # MediaTek Neuron lacks SIN/COS; OBB angles are bounded to [-pi/4, 3pi/4], where this Taylor series is <4e-6.
-        import ultralytics.nn.modules.head as head_mod
-        import ultralytics.utils.tal as tal_mod
+        # MediaTek Neuron lacks SIN/COS/FLOOR/ROUND; Q/DQ rounding reduces unbounded OBB26 angles to [-pi, pi], then
+        # half-angle Taylor + double-angle identities compute sin/cos to ~3e-6 across [-800, 800] rad.
+        import litert_torch  # noqa: F401 - registers torch.ops.quantized_decomposed
+        from ultralytics.nn.modules import OBB
 
-        def dist2rbox_taylor(pred_dist, pred_angle, anchor_points, dim=-1):
-            lt, rb = pred_dist.split(2, dim=dim)
-            p = pred_angle - math.pi / 4
-            p2 = p * p
-            s = p * (1 + p2 * (-1 / 6 + p2 * (1 / 120 + p2 * (-1 / 5040 + p2 / 362880))))
-            c = 1 + p2 * (-1 / 2 + p2 * (1 / 24 + p2 * (-1 / 720 + p2 * (1 / 40320 - p2 / 3628800))))
-            r = 1 / math.sqrt(2)
-            cos, sin = (c - s) * r, (s + c) * r
-            xf, yf = ((rb - lt) / 2).split(1, dim=dim)
-            xy = torch.cat([xf * cos - yf * sin, xf * sin + yf * cos], dim=dim) + anchor_points
-            return torch.cat([xy, lt + rb], dim=dim)
+        def decode_bboxes_taylor(self, bboxes, anchors, angle):
+            q = torch.ops.quantized_decomposed
+            turns = q.dequantize_per_tensor(
+                q.quantize_per_tensor(angle / (2 * math.pi), 1.0, 0, -128, 127, torch.int8),
+                1.0,
+                0,
+                -128,
+                127,
+                torch.int8,
+            )
+            h = (angle - (2 * math.pi) * turns) / 2
+            h2 = h * h
+            sin = h * (1 + h2 * (-1 / 6 + h2 * (1 / 120 + h2 * (-1 / 5040 + h2 / 362880))))
+            cos = 1 + h2 * (-1 / 2 + h2 * (1 / 24 + h2 * (-1 / 720 + h2 * (1 / 40320 - h2 / 3628800))))
+            sin, cos = 2 * sin * cos, cos * cos - sin * sin
+            lt, rb = bboxes.split(2, dim=1)
+            xf, yf = ((rb - lt) / 2).split(1, dim=1)
+            xy = torch.cat([xf * cos - yf * sin, xf * sin + yf * cos], dim=1) + anchors
+            return torch.cat([xy, lt + rb], dim=1)
 
-        tal_mod.dist2rbox = head_mod.dist2rbox = dist2rbox_taylor
+        OBB.decode_bboxes = decode_bboxes_taylor
     elif task_name == "classify":
         # Dynamic w8a32 FULLY_CONNECTED fails MediaTek NPU partitioning; FP16 weights preserve FP32 logits on all NPUs.
         orig_dyn = quantizer.Quantizer.add_dynamic_config

@@ -62,11 +62,10 @@ Adreno GPU, and Hexagon NPU.
 
 **Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`. The `int8 LiteRT` columns use release (R8)
 `ultralytics_yolo` `0.9.3` with the official static INT8 `v0.7.0` assets (Ultralytics `8.4.250` exports), LiteRT 2.5.0
-
-- `litert-npu-runtime-qualcomm:2.5.0` + `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
-  `isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
-  The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
-  with `ultralytics_yolo` `0.7.1` on the same device.
+with `litert-npu-runtime-qualcomm:2.5.0` and `qnn-runtime:2.53.0`, and 6-thread XNNPACK CPU. Every NPU row passed
+`isNonCpuFullyAccelerated()` (7/7 full Hexagon HTP execution; bold highlights the faster official LiteRT path).
+The `w8a32` GPU and opt-in [QNN](https://docs.ultralytics.com/integrations/qnn) W8A16 reference columns were measured
+with `ultralytics_yolo` `0.7.1` on the same device.
 
 ### Pixel 10 LiteRT
 
