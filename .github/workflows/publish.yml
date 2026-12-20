@@ -21,7 +21,6 @@ jobs:
       contents: read
     outputs:
       increment: ${{ steps.check_pubdev.outputs.increment }}
-      create_release: ${{ steps.check_pubdev.outputs.create_release }}
       current_tag: ${{ steps.check_pubdev.outputs.current_tag }}
       previous_tag: ${{ steps.check_pubdev.outputs.previous_tag }}
     steps:
@@ -31,35 +30,16 @@ jobs:
       - run: uv pip install --no-cache ultralytics-actions
       - id: check_pubdev
         shell: python
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           import os
-          from urllib.error import HTTPError
-          from urllib.request import Request, urlopen
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
-          current_tag = f"v{local_version}"
-          needs_release = publish
-          if not publish and local_version == online_version:
-              req = Request(
-                  f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{current_tag}",
-                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "ultralytics-publish"},
-              )
-              try:
-                  urlopen(req, timeout=30)
-              except HTTPError as e:
-                  if e.code != 404:
-                      raise
-                  needs_release = True
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"increment={publish}\ncreate_release={needs_release}\ncurrent_tag={current_tag}\n")
+              f.write(f"increment={publish}\ncurrent_tag=v{local_version}\n")
               if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
                   f.write(f"previous_tag=v{online_version}\n")
           if publish:
               print("Ready to publish new version to pub.dev ✅.")
-          elif needs_release:
-              print(f"Missing GitHub release for published version {current_tag} — recovering release ✅.")
 
   build:
     needs: check
@@ -84,7 +64,6 @@ jobs:
 
   release:
     needs: [check, build]
-    if: "!cancelled() && needs.check.result == 'success' && (needs.build.result == 'success' || (needs.check.outputs.increment != 'True' && needs.check.outputs.create_release == 'True'))"
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -98,35 +77,24 @@ jobs:
       - name: Tag and Release
         env:
           GITHUB_TOKEN: ${{ secrets._GITHUB_TOKEN }}
-          PUBLISH_PUBDEV: ${{ needs.check.outputs.increment }}
           CURRENT_TAG: ${{ needs.check.outputs.current_tag }}
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          if [ -z "$(git tag -l "$CURRENT_TAG")" ]; then
-            if [ "$PUBLISH_PUBDEV" != "True" ]; then
-              echo "::error::Tag $CURRENT_TAG does not exist for published version; refusing to push a tag that would re-trigger pub.dev upload"
-              exit 1
-            fi
-            git config --global user.name "UltralyticsAssistant"
-            git config --global user.email "web@ultralytics.com"
-            git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
-            git push origin "$CURRENT_TAG"
-          elif [ "$(git rev-parse "$CURRENT_TAG^{commit}")" != "$(git rev-parse HEAD)" ]; then
-            echo "::error::Tag $CURRENT_TAG points to $(git rev-parse --short "$CURRENT_TAG^{commit}"), not HEAD $(git rev-parse --short HEAD)"
+          if [ -n "$(git tag -l "$CURRENT_TAG")" ]; then
+            echo "::error::Tag $CURRENT_TAG already exists; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
             exit 1
           fi
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
-          if [ "$status" = "404" ]; then
-            ultralytics-actions-summarize-release
-          elif [ "$status" != "200" ]; then
-            echo "Release check failed with HTTP $status" >&2 && exit 1
-          fi
+          git config --global user.name "UltralyticsAssistant"
+          git config --global user.email "web@ultralytics.com"
+          git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
+          git push origin "$CURRENT_TAG"
+          ultralytics-actions-summarize-release
           uv cache prune --ci
 
   notify:
     needs: [check, release]
-    if: always() && needs.check.outputs.create_release == 'True' && needs.release.result != 'success' && github.run_attempt == '1'
+    if: always() && needs.check.outputs.increment == 'True' && needs.release.result != 'success' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
