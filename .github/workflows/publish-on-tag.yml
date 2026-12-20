@@ -43,6 +43,7 @@ jobs:
             404) ;;
             *) echo "::error::pub.dev returned HTTP $status"; exit 1 ;;
           esac
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid package tag: $GITHUB_REF_NAME"; exit 1; }
           flutter pub get
           dart pub publish --dry-run 2>&1 | tee "$RUNNER_TEMP/dry-run.txt"
           grep -Fq 'Package.swift' "$RUNNER_TEMP/dry-run.txt" || { echo "::error::ios/ultralytics_yolo/Package.swift is missing from the pub.dev package"; exit 1; }
