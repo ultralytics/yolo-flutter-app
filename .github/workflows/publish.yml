@@ -8,10 +8,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      pubdev:
-        type: boolean
-        description: Publish to pub.dev
 
 concurrency:
   group: ${{ github.workflow }}
@@ -34,13 +30,10 @@ jobs:
       - run: uv pip install --no-cache ultralytics-actions
       - id: check_pubdev
         shell: python
-        env:
-          PUBDEV_DISPATCH: ${{ github.event.inputs.pubdev }}
         run: |
           import os
           from actions.utils import check_pubdev_version
           local_version, online_version, publish = check_pubdev_version()
-          publish = publish or os.environ.get("PUBDEV_DISPATCH") == "true"  # manual recovery re-run
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"increment={publish}\ncurrent_tag=v{local_version}\n")
               if online_version and online_version != local_version:  # empty on recovery re-runs to fall back cleanly
@@ -73,8 +66,7 @@ jobs:
     needs: [check, build]
     if: needs.check.outputs.increment == 'True'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    permissions: {}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -90,14 +82,21 @@ jobs:
           PREVIOUS_TAG: ${{ needs.check.outputs.previous_tag }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          if [ -z "$(git ls-remote --tags origin "refs/tags/$CURRENT_TAG")" ]; then
+          tag_exists=$(git tag -l "$CURRENT_TAG")
+          if [ -z "$tag_exists" ]; then
             git config --global user.name "UltralyticsAssistant"
             git config --global user.email "web@ultralytics.com"
             git tag -a "$CURRENT_TAG" -m "$(git log -1 --pretty=%B)"
             git push origin "$CURRENT_TAG"
           fi
-          if ! gh release view "$CURRENT_TAG" >/dev/null 2>&1; then
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG")
+          if [ "$status" = "404" ]; then
             ultralytics-actions-summarize-release
+          elif [ "$status" != "200" ]; then
+            echo "Release check failed with HTTP $status" >&2 && exit 1
+          elif [ -n "$tag_exists" ]; then
+            echo "::error::Tag $CURRENT_TAG and release already exist; re-run 'Publish to pub.dev on Tag' to retry pub.dev upload"
+            exit 1
           fi
           uv cache prune --ci
 
