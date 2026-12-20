@@ -1,3 +1,12 @@
+## 0.9.3
+
+- **Performance**: Official Android YOLO26 assets switch to static INT8 (`*_int8.tflite` on `v0.7.0`, cache
+  `mobile-standard-v3`), accelerating all seven tasks on Snapdragon/MediaTek NPUs and 6-thread XNNPACK CPU.
+- **Performance**: Android 12+ `useGpu: true` tries LiteRT 2.5 NPU before GPU when packaged and keeps it only on full
+  NPU compilation.
+- **Performance**: Example app bundles Snapdragon and MediaTek NPU runtimes by default.
+- **Fix**: Fetch nano `.tflite` models before Flutter asset compilation on clean builds.
+
 ## 0.9.2
 
 - **Performance**: Android uses LiteRT 2.5.0 (from 2.3.0) and CameraX 1.7.0, with the other Android libraries at their

@@ -36,7 +36,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.9.2
+  ultralytics_yolo: ^0.9.3
   image_picker: ^1.2.1 # For image selection
 ```
 
@@ -62,13 +62,13 @@ Custom local models are still supported:
 
 Task and labels are auto-detected from the model's embedded metadata. If your custom model has no `task` in its metadata, pass it explicitly.
 
-Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime); iOS uses Core ML. Official w8a32 YOLO26 LiteRT assets (int8 weights, FP32 activations) compile on the LiteRT GPU path on supported devices, but GPU coverage depends on the device driver and graph; graphs the GPU cannot compile fall back to CPU. non-end-to-end exports are useful for GPU benchmarking (the GPU delegate runs them in FP16):
+Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime); iOS uses Core ML. Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and MediaTek NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph:
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
@@ -284,7 +284,7 @@ final classifications = await classifier.predict(imageBytes);
 
 **Slow detections on Android?**
 
-- Keep `useGpu: true` and verify LiteRT delegate placement in device logs; benchmark non-end-to-end exports (run in FP16 on the GPU delegate) when comparing GPU paths.
+- Keep `useGpu: true` and verify LiteRT delegate placement in device logs (`DispatchDelegate`, `LITERT_CL`, or CPU fallback).
 
 ## 📚 Learn More
 

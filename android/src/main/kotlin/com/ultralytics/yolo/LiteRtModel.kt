@@ -21,10 +21,9 @@ import kotlin.math.sqrt
  * [TensorBuffer]s or the accelerator framework directly.
  *
  * Accelerator ladder: the NPU first when the app packages LiteRT's dispatch library for the device's SoC vendor and the
- * whole model compiles for it, then the GPU (the CL/GL accelerator bundled with `litert`; profiled at ~4.7ms/inf for a
- * non-end2end fp16 YOLO26 on a Galaxy S26 GPU vs ~29ms CPU), falling back to CPU when the GPU can't compile the model
- * (e.g. int8 or end2end graphs). Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one
- * accelerator, and an NPU compile is kept only when every op runs on the NPU, so a model runs fully on one accelerator.
+ * whole model compiles for it, then the GPU, falling back to multi-threaded XNNPACK CPU when the GPU can't compile the
+ * model. Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one accelerator, and
+ * an NPU compile is kept only when every op runs on the NPU, so a model runs fully on one accelerator.
  *
  * Input tensor name is `images` for legacy onnx2tf exports and `args_0` for litert-torch (`format=litert`) exports;
  * outputs can be `output_0`, `output_1`, ... for litert-torch, `output0`, `output1`, ... for current Ultralytics
@@ -133,7 +132,7 @@ class LiteRtModel(
             )
         } else {
             options.cpuOptions = CompiledModel.CpuOptions(
-                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4),
+                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 6),
             )
         }
         val compiled = CompiledModel.create(modelPath, options, environment)
@@ -239,9 +238,9 @@ class LiteRtModel(
         private fun npuEnvironment(context: Context): Environment? {
             npuEnv?.let { return it }
             if (Build.VERSION.SDK_INT < 31) return null
-            val vendor = when (Build.SOC_MANUFACTURER.lowercase()) {
+            val vendor = when (Build.SOC_MANUFACTURER.trim().lowercase()) {
                 "qualcomm", "qti" -> "Qualcomm"
-                "mediatek" -> "MediaTek"
+                "mediatek", "mtk" -> "MediaTek"
                 else -> return null
             }
             val libDir = File(context.applicationInfo.nativeLibraryDir)

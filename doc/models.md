@@ -41,13 +41,13 @@ Official assets are maintained as GitHub release assets:
 
 | Platform    | Runtime asset                 | Release                                                                                          |
 | ----------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| Android     | LiteRT w8a32 `.tflite`        | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
+| Android     | LiteRT int8 `.tflite`         | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | Android NPU | QNN `.onnx`                   | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | iOS         | Core ML int8 `.mlpackage.zip` | [yolo-ios-app `v8.3.0`](https://github.com/ultralytics/yolo-ios-app/releases/tag/v8.3.0)         |
 
 URL patterns:
 
-- Android LiteRT: `https://github.com/ultralytics/yolo-flutter-app/releases/download/v0.7.0/<model>_w8a32.tflite`
+- Android LiteRT: `https://github.com/ultralytics/yolo-flutter-app/releases/download/v0.7.0/<model>_int8.tflite`
 - Android QNN (opt-in NPU): `https://github.com/ultralytics/yolo-flutter-app/releases/download/v0.7.0/<model>_v73_qnn.onnx` (Snapdragon 8 Gen 2+; `_v81` for 8 Elite Gen 5)
 - iOS Core ML: `https://github.com/ultralytics/yolo-ios-app/releases/download/v8.3.0/<model>.mlpackage.zip`
 
@@ -61,22 +61,23 @@ constants, docs, and URL tests in the same PR.
 
 Official export properties:
 
-| Property           | TFLite                                        | Core ML                                 |
-| ------------------ | --------------------------------------------- | --------------------------------------- |
-| Model IDs          | `yolo26{n,s,m,l,x}`                           | `yolo26{n,s,m,l,x}`                     |
-| Tasks              | detect, seg, sem, depth, cls, pose, obb       | detect, seg, sem, depth, cls, pose, obb |
-| Format             | `.tflite`                                     | `.mlpackage.zip`                        |
-| Quantization       | w8a32 LiteRT (int8 weights, FP32 activations) | int8 Core ML                            |
-| `imgsz`            | `224` cls; `640` others                       | `224` cls; `640` others                 |
-| `nms`              | `None`                                        | `False`                                 |
-| `end2end` metadata | `False`                                       | `False` cls/sem/depth; `True` others    |
-| Calibration        | None (w8a32 dynamic-range)                    | exporter default                        |
-| Postprocessing     | Android native                                | Swift/Core ML                           |
+| Property           | TFLite                                      | Core ML                                 |
+| ------------------ | ------------------------------------------- | --------------------------------------- |
+| Model IDs          | `yolo26{n,s,m,l,x}`                         | `yolo26{n,s,m,l,x}`                     |
+| Tasks              | detect, seg, sem, depth, cls, pose, obb     | detect, seg, sem, depth, cls, pose, obb |
+| Format             | `.tflite`                                   | `.mlpackage.zip`                        |
+| Quantization       | static int8 LiteRT (FP32 head outputs)      | int8 Core ML                            |
+| `imgsz`            | `224` cls; `640` others                     | `224` cls; `640` others                 |
+| `nms`              | `None`                                      | `False`                                 |
+| `end2end` metadata | `False`                                     | `False` cls/sem/depth; `True` others    |
+| Calibration        | Task datasets (128 COCO / task calibration) | exporter default                        |
+| Postprocessing     | Android native                              | Swift/Core ML                           |
 
-Export scripts require `ultralytics>=8.4.188`. LiteRT uses `nms=None` for raw one-to-many outputs with Android-side
+Export scripts require `ultralytics>=8.4.250`. LiteRT uses `nms=None` for raw one-to-many outputs with Android-side
 NMS. Core ML uses `nms=False` for NMS-free detect, segment, pose, and OBB outputs; classification, semantic, and depth
 retain their native outputs. `nms=True` embeds NMS where supported. The `end2end` metadata field describes the
-exported graph; use `nms` to configure exports. Android `w8a32` uses int8 weights and FP32 activations without calibration.
+exported graph; use `nms` to configure exports. Android static `int8` keeps compact int8 weights while compiling fully
+on Snapdragon and MediaTek NPUs as well as LiteRT GPU and XNNPACK CPU backends.
 
 If you want the simplest “start from the default Ultralytics model” entry point, prefer `YOLO.defaultOfficialModel()`.
 
@@ -235,7 +236,7 @@ Official release assets are generated from YOLO26 checkpoints with task/size loo
 
 | Runtime      | Existing export path                                                    | Release                                                                                          |
 | ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| LiteRT w8a32 | [`scripts/export-tflite-models.py`](../scripts/export-tflite-models.py) | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
+| LiteRT int8  | [`scripts/export-tflite-models.py`](../scripts/export-tflite-models.py) | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | QNN          | Ultralytics QNN export (`224` cls; `640` others)                        | [yolo-flutter-app `v0.7.0`](https://github.com/ultralytics/yolo-flutter-app/releases/tag/v0.7.0) |
 | Core ML int8 | `../yolo-ios-app/scripts/export-models.py`                              | [yolo-ios-app `v8.3.0`](https://github.com/ultralytics/yolo-ios-app/releases/tag/v8.3.0)         |
 
@@ -247,23 +248,27 @@ Use Linux x86 or macOS with Python ≥3.10 for LiteRT export.
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.188"
+uv pip install --torch-backend cpu "ultralytics-opencv-headless[export-litert]>=8.4.250"
 uv run python scripts/export-tflite-models.py --verify
 ```
 
-Use `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` to replace the existing `.tflite` assets. The
+Use `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` to upload or refresh the `.tflite` assets. The
 script exports YOLO26 `n/s/m/l/x` models for every task in its `TASKS` registry, including depth. Output files are
-written under `exports/yolo26-tflite/release-assets/` and are ignored by Git. The `w8a32` format (int8 weights, FP32
-activations) is dynamic-range quantization, so no calibration data is required. Use Ultralytics QNN export on a
-supported QNN export host with `ultralytics>=8.4.188` and `nms=None` to export the matching QNN assets for HTP v73 and v81. QNN uses raw one-to-many outputs with Android-side NMS; it does not support the NMS-free head or embedded NMS.
+written under `exports/yolo26-tflite/release-assets/` and are ignored by Git. Static `int8` quantization keeps compact
+int8 weights with calibrated int8 activations and FP32 head outputs so every task runs on Snapdragon and MediaTek NPUs
+as well as GPU and CPU. Use Ultralytics QNN export on a supported QNN export host with `ultralytics>=8.4.188` and
+`nms=None` to export the matching QNN assets for HTP v73 and v81. QNN uses raw one-to-many outputs with Android-side
+NMS; it does not support the NMS-free head or embedded NMS.
 
-Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). w8a32 assets are the official download artifacts (the smallest GPU-compatible litert format); the GPU delegate compiles the whole graph on supported devices and otherwise falls back to CPU. GPU coverage still depends on the device driver and graph, so confirm delegate placement on your target hardware (the GPU delegate runs the graph in FP16):
+Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app
+packages LiteRT's NPU runtime). Static `int8` assets are the official download artifacts; the NPU compiles all seven
+tasks on Snapdragon and MediaTek, and other devices run on the GPU or XNNPACK CPU:
 
 ```python
-# Requires ultralytics>=8.4.142
+# Requires ultralytics>=8.4.250
 from ultralytics import YOLO
 
-YOLO("yolo26n.pt").export(format="litert", nms=None, imgsz=640)
+YOLO("yolo26n.pt").export(format="litert", quantize=8, data="coco128.yaml", nms=None, imgsz=640)
 # Classification models use imgsz=224.
 ```
 
