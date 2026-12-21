@@ -5,6 +5,8 @@
 # once its checks pass; it already merges GitHub Actions updates. The iOS package needs no entry: Package.swift accepts
 # every UltralyticsYOLO 8.x release.
 # https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
+# GitHub Actions updates are managed org-wide by https://github.com/ultralytics/actions/tree/main/dependabot
+# Do not add a `github-actions` entry here.
 
 version: 2
 updates:
@@ -36,12 +38,3 @@ updates:
     labels:
       - dependencies
       - automerge # merged by ultralytics/actions github-report once CI passes
-
-  - package-ecosystem: github-actions
-    directory: "/.github/workflows"
-    schedule:
-      interval: weekly
-      time: "04:00"
-    open-pull-requests-limit: 3
-    labels:
-      - dependencies
