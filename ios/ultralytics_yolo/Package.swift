@@ -17,8 +17,8 @@ let package = Package(
   dependencies: [
     .package(name: "FlutterFramework", path: "../FlutterFramework"),
     // Shared YOLO inference core, the single source of truth for iOS (https://github.com/ultralytics/yolo-ios-app).
-    // 8.9.25 decodes Core AI segment, semantic, pose and OBB outputs faster.
-    .package(url: "https://github.com/ultralytics/yolo-ios-app.git", "8.9.25"..<"9.0.0"),
+    // 8.9.26 letterboxes camera frames for Core AI with a row copy and stops reconfiguring the camera every frame.
+    .package(url: "https://github.com/ultralytics/yolo-ios-app.git", "8.9.26"..<"9.0.0"),
   ],
   targets: [
     .target(

@@ -246,7 +246,7 @@ class YOLOModelResolver {
   }
 
   // Official assets keep their filenames across releases, so a platform's cache directory moves with its asset release.
-  /// The official Core AI assets were replaced in place, FP16 by INT8, so on iOS they have their own revision.
+  // The official Core AI assets were replaced in place, FP16 by INT8, so on iOS they have their own revision.
   static Directory _officialModelDirectory(
     Directory documents, {
     bool coreAI = false,
