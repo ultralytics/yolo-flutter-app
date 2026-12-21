@@ -1,3 +1,10 @@
+## 0.9.5
+
+- **Performance**: The official opt-in Core AI assets on the yolo-ios-app `v8.3.0` release are INT8 instead of FP16:
+  half the download, and on an iPhone 17 Pro with iOS 27.3 faster end to end than the Core ML assets for all seven
+  YOLO26n tasks and 1.3x to 1.5x faster for YOLO26s to x detection. Devices that cached an FP16 asset download the INT8
+  one on the next load (cache `mobile-standard-v2`).
+
 ## 0.9.4
 
 - **Performance**: Deliver the Snapdragon NPU runtime via an install-time Play Feature Delivery module

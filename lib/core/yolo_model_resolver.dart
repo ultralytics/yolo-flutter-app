@@ -246,9 +246,15 @@ class YOLOModelResolver {
   }
 
   // Official assets keep their filenames across releases, so a platform's cache directory moves with its asset release.
-  static Directory _officialModelDirectory(Directory documents) {
+  /// The official Core AI assets were replaced in place, FP16 by INT8, so on iOS they have their own revision.
+  static Directory _officialModelDirectory(
+    Directory documents, {
+    bool coreAI = false,
+  }) {
     final v1 = Directory('${documents.path}/mobile-standard-v1');
-    if (_isIosLikePlatform) return v1;
+    if (_isIosLikePlatform) {
+      return coreAI ? Directory('${documents.path}/mobile-standard-v2') : v1;
+    }
     for (final stale in [
       v1,
       Directory('${documents.path}/mobile-standard-v2'),
@@ -335,18 +341,21 @@ class YOLOModelResolver {
     final isOfficialAsset =
         url.startsWith('$_androidModelReleaseBaseUrl/') ||
         url.startsWith('$_iosModelReleaseBaseUrl/');
+    final suffix = _appleModelSuffix(fileName);
     final directory = isOfficialAsset
-        ? _officialModelDirectory(documents)
+        ? _officialModelDirectory(documents, coreAI: suffix == '.aimodel')
         : documents;
 
-    final suffix = _appleModelSuffix(fileName);
     if (_isIosLikePlatform && suffix != null) {
       final modelName = fileName.replaceAll('$suffix.zip', '');
       final targetDir = Directory('${directory.path}/$modelName$suffix');
       if (await _hasValidMlPackage(targetDir)) return targetDir.path;
-      if (isOfficialAsset && suffix == '.mlpackage') {
+      if (isOfficialAsset) {
+        // Core ML downloads from before the revisions, and the FP16 Core AI downloads that INT8 replaced
         final legacyTargetDir = Directory(
-          '${documents.path}/$modelName.mlpackage',
+          suffix == '.mlpackage'
+              ? '${documents.path}/$modelName.mlpackage'
+              : '${documents.path}/mobile-standard-v1/$modelName.aimodel',
         );
         if (legacyTargetDir.existsSync()) {
           legacyTargetDir.deleteSync(recursive: true);
