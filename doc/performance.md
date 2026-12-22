@@ -364,7 +364,7 @@ final yolo = YOLO(
 
 On Android, inference runs on LiteRT 2.x with an automatic **NPU → GPU → CPU accelerator ladder**: with `useGpu: true` the plugin compiles the whole model for the NPU when the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op compiles for it, otherwise for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU. (iOS uses Core ML.)
 
-The official YOLO26 Android assets (static INT8 LiteRT) compile on the NPU on Snapdragon and MediaTek devices when the
+The official YOLO26 Android assets (static INT8 LiteRT) compile on the NPU on Snapdragon and MediaTek Dimensity 9500 devices when the
 app packages LiteRT's NPU runtimes, and on the LiteRT GPU on other supported devices. For example, a Galaxy S26 compiles
 the official `yolo26n_int8.tflite` fully with the OpenCL delegate (`Replacing 444 out of 444 node(s) with delegate (LITERT_CL)`) and takes 14.7 ms per image (12.5 ms inference). Always confirm delegate placement with device logs instead of assuming a quantization format implies CPU, GPU, or NPU.
 

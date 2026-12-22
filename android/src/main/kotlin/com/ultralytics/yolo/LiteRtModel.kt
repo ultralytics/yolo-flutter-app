@@ -240,7 +240,9 @@ class LiteRtModel(
             if (Build.VERSION.SDK_INT < 31) return null
             val vendor = when (Build.SOC_MANUFACTURER.trim().lowercase()) {
                 "qualcomm", "qti" -> "Qualcomm"
-                "mediatek", "mtk" -> "MediaTek"
+                // Dimensity 9500 only: LiteRT 2.5.0 segfaults on Neuron drivers without NeuronModel_setName (Android 13),
+                // and other tested chips either can't compile the official models or take 20+ s to load them.
+                "mediatek", "mtk" -> if (Build.SOC_MODEL.startsWith("MT6993", true)) "MediaTek" else return null
                 else -> return null
             }
             val libDir = File(context.applicationInfo.nativeLibraryDir)

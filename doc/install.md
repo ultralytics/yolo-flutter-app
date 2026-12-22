@@ -19,7 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.9.5
+  ultralytics_yolo: ^0.9.6
 ```
 
 Run the installation command:
@@ -175,7 +175,7 @@ iOS inference runs on Core ML, which automatically uses the Neural Engine and GP
 
 ### Android Optimization
 
-Android inference runs on LiteRT 2.x via `CompiledModel`, which automatically tries an NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and MediaTek NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph. Confirm actual delegate placement from device logs:
+Android inference runs on LiteRT 2.x via `CompiledModel`, which automatically tries an NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime). Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and Dimensity 9500 NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph. Confirm actual delegate placement from device logs:
 
 ```python
 # Requires ultralytics>=8.4.251

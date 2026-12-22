@@ -77,7 +77,7 @@ Export scripts require `ultralytics>=8.4.251`. LiteRT uses `nms=None` for raw on
 NMS. Core ML uses `nms=False` for NMS-free detect, segment, pose, and OBB outputs; classification, semantic, and depth
 retain their native outputs. `nms=True` embeds NMS where supported. The `end2end` metadata field describes the
 exported graph; use `nms` to configure exports. Android static `int8` keeps compact int8 weights while compiling fully
-on Snapdragon and MediaTek NPUs as well as LiteRT GPU and XNNPACK CPU backends.
+on Snapdragon and Dimensity 9500 NPUs as well as LiteRT GPU and XNNPACK CPU backends.
 
 If you want the simplest “start from the default Ultralytics model” entry point, prefer `YOLO.defaultOfficialModel()`.
 
@@ -257,14 +257,14 @@ uv run python scripts/export-tflite-models.py --verify
 Use `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` to upload or refresh the `.tflite` assets. The
 script exports YOLO26 `n/s/m/l/x` models for every task in its `TASKS` registry, including depth. Output files are
 written under `exports/yolo26-tflite/release-assets/` and are ignored by Git. Static `int8` quantization keeps compact
-int8 weights with calibrated int8 activations and FP32 head outputs so every task runs on Snapdragon and MediaTek NPUs
+int8 weights with calibrated int8 activations and FP32 head outputs so every task runs on Snapdragon and Dimensity 9500 NPUs
 as well as GPU and CPU. Use Ultralytics QNN export on a supported QNN export host with `ultralytics>=8.4.188` and
 `nms=None` to export the matching QNN assets for HTP v73 and v81. QNN uses raw one-to-many outputs with Android-side
 NMS; it does not support the NMS-free head or embedded NMS.
 
 Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app
 packages LiteRT's NPU runtime). Static `int8` assets are the official download artifacts; the NPU compiles all seven
-tasks on Snapdragon and MediaTek, and other devices run on the GPU or XNNPACK CPU:
+tasks on Snapdragon and Dimensity 9500, and other devices run on the GPU or XNNPACK CPU:
 
 ```python
 # Requires ultralytics>=8.4.251
