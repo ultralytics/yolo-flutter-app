@@ -1,3 +1,8 @@
+## 0.9.6
+
+- **Fix**: Stop the app from crashing on launch on Android 13 MediaTek phones. On MediaTek, the NPU is now used only on
+  the Dimensity 9500; other chips use the GPU or CPU, which also loads models faster on them.
+
 ## 0.9.5
 
 - **Performance**: The official opt-in Core AI assets on the yolo-ios-app `v8.3.0` release are INT8 instead of FP16:

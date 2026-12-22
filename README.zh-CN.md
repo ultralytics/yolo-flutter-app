@@ -63,7 +63,7 @@ Ultralytics YOLO Flutter 是官方 Flutter 插件，用于在 iOS 和 Android �
 
 ```yaml
 dependencies:
-  ultralytics_yolo: ^0.9.5
+  ultralytics_yolo: ^0.9.6
 ```
 
 ```bash
@@ -221,7 +221,7 @@ uv run python scripts/export-tflite-models.py --verify
 
 使用 `--upload --repo ultralytics/yolo-flutter-app --tag v0.7.0` 上传或更新 `.tflite` 资产。QNN 使用 Ultralytics 按相同的任务 `imgsz` 导出；Core ML 资产由 `../yolo-ios-app/scripts/export-models.py` 生成，并替换 iOS `v8.3.0` release 上的现有资产。所有移动端资产的固定输入尺寸统一为：分类任务 224 × 224，其余任务 640 × 640。
 
-Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（当应用打包了 LiteRT 的 NPU 运行时优先使用 NPU）。静态 INT8 资产作为官方下载产物，在保持小巧 int8 权重体积的同时可在 Snapdragon 和 MediaTek NPU 上全量编译运行，并在其他设备上回退到 GPU 或 XNNPACK CPU：
+Android 推理运行在 [LiteRT](https://developers.google.com/edge/litert) 2.x 之上，带有自动的 NPU -> GPU -> CPU 加速器降级链（当应用打包了 LiteRT 的 NPU 运行时优先使用 NPU）。静态 INT8 资产作为官方下载产物，在保持小巧 int8 权重体积的同时可在 Snapdragon 和 Dimensity 9500 NPU 上全量编译运行，并在其他设备上回退到 GPU 或 XNNPACK CPU：
 
 ```python
 # Requires ultralytics>=8.4.251

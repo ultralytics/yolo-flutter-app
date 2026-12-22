@@ -4,7 +4,7 @@
 Uses the Ultralytics `format=litert` export (litert-torch + litert-quantizer) with `quantize=8` (static INT8:
 int8 weights + int8 activations, FP32 head outputs), which requires `ultralytics>=8.4.251` and runs on Linux x86 or
 macOS with Python>=3.10. Static INT8 matches w8a32 file size while compiling cleanly on Qualcomm Hexagon and MediaTek
-Neuron NPUs as well as LiteRT GPU and XNNPACK CPU backends.
+Dimensity 9500 NPUs as well as LiteRT GPU and XNNPACK CPU backends.
 
 Usage from the repository root:
 

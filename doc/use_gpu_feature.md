@@ -48,7 +48,7 @@ Android inference runs on LiteRT 2.x (Google's rebrand of TensorFlow Lite) via t
 - `useGpu: true` requests hardware acceleration. When the app packages LiteRT's runtime for the device's NPU (`litert-npu-runtime-*`) and every op of the model compiles for it, the model runs on the NPU. Otherwise the plugin compiles the whole model for the GPU when it can; models the GPU cannot compile fall back to XNNPACK CPU.
 - `useGpu: false` runs on XNNPACK CPU.
 
-The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor. To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps, and Samsung Exynos has no published LiteRT Maven runtime or on-device compiler (both run on the GPU; see the [Performance Guide](performance.md)).
+The plugin adds no NPU runtime itself, and uses the NPU only on Android 12 (API 31) or later, which reports the SoC vendor, and on MediaTek only on the Dimensity 9500 (LiteRT 2.5.0 crashes on Android 13 MediaTek drivers, and other tested chips cannot compile the official models or take over 20 seconds to load them). To enable the NPU, add LiteRT's runtime for each vendor you target and have Android extract native libraries, since LiteRT loads the vendor's dispatch library from the app's native library directory. Google Tensor is left out because its on-device compiler serves only allowlisted apps, and Samsung Exynos has no published LiteRT Maven runtime or on-device compiler (both run on the GPU; see the [Performance Guide](performance.md)).
 
 Because `qnn-runtime` adds ~72 MB compressed (~220 MB uncompressed) of Qualcomm compiler and Hexagon libraries while `litert-npu-runtime-mediatek` is only ~0.6 MB, the example app keeps MediaTek in `:app` and delivers Qualcomm via an install-time Play Feature Delivery module (`example/android/qualcomm_npu/`) targeted to supported Snapdragon SoCs in `example/android/app/device_targeting_configuration.xml` (keeping Pixel, Galaxy Exynos, and MediaTek downloads at ~34 MB). For a single-module app (without Play Feature Delivery), add both runtimes directly to `android/app/build.gradle`:
 
@@ -73,7 +73,7 @@ dependencies {
 NNAPI is no longer used (it is deprecated and slower).
 
 Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) keep the compact int8 weight footprint while compiling
-fully on Qualcomm Hexagon and MediaTek Neuron NPUs, as well as LiteRT GPU and XNNPACK CPU backends. To export your own
+fully on Qualcomm Hexagon and MediaTek Dimensity 9500 NPUs, as well as LiteRT GPU and XNNPACK CPU backends. To export your own
 static INT8 model:
 
 ```python

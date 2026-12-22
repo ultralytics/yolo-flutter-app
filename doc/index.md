@@ -31,7 +31,7 @@ The plugin is built around one model-loading flow:
 | Pose Estimation         | ✅      | ✅  |
 | Oriented Bounding Boxes | ✅      | ✅  |
 
-Android inference runs on LiteRT 2.x (the rebrand of TensorFlow Lite) via `CompiledModel`, with an automatic NPU → GPU → CPU accelerator ladder (the NPU when the app packages LiteRT's NPU runtime). iOS uses Core ML. Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) are the canonical Android downloads, running on Snapdragon and MediaTek NPUs as well as LiteRT GPU and XNNPACK CPU backends (see the [Performance Guide](performance.md)).
+Android inference runs on LiteRT 2.x (the rebrand of TensorFlow Lite) via `CompiledModel`, with an automatic NPU → GPU → CPU accelerator ladder (the NPU when the app packages LiteRT's NPU runtime). iOS uses Core ML. Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) are the canonical Android downloads, running on Snapdragon and Dimensity 9500 NPUs as well as LiteRT GPU and XNNPACK CPU backends (see the [Performance Guide](performance.md)).
 
 ## 🎯 Default Flow
 

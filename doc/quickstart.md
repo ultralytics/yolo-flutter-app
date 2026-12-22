@@ -36,7 +36,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.9.5
+  ultralytics_yolo: ^0.9.6
   image_picker: ^1.2.1 # For image selection
 ```
 
@@ -62,7 +62,7 @@ Custom local models are still supported:
 
 Task and labels are auto-detected from the model's embedded metadata. If your custom model has no `task` in its metadata, pass it explicitly.
 
-Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime); iOS uses Core ML. Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and MediaTek NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph:
+Android inference runs on LiteRT 2.x with an automatic NPU → GPU → CPU accelerator ladder (the NPU only when the app packages LiteRT's NPU runtime); iOS uses Core ML. Official static INT8 YOLO26 LiteRT assets (`*_int8.tflite`) compile fully on Snapdragon and Dimensity 9500 NPUs (when packaged) and on the LiteRT GPU on supported devices, falling back to CPU when the GPU cannot compile a graph:
 
 ```python
 # Requires ultralytics>=8.4.251
