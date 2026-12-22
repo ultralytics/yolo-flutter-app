@@ -283,6 +283,7 @@ class _YOLOViewState extends State<YOLOView> {
         logInfo('YOLOView: Failed to load model $modelPath: $error');
         setState(() {
           _resolutionError = error;
+          _cameraReady = false;
         });
         widget.onModelError?.call(error, modelPath, task);
       }

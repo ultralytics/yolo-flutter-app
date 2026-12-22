@@ -140,6 +140,8 @@ LPDDR5X memory and Android 16 / API 36. Its 3 nm
 and the official static INT8 `v0.7.0` assets with `litert-npu-runtime-mediatek:2.5.0`. Every NPU row passed
 `isNonCpuFullyAccelerated()` (7/7 full [MediaTek NPU](https://docs.ultralytics.com/integrations/mediatek) execution),
 including depth (NPU-safe `exp` + int8 weight-scale floor), OBB (Taylor `sincos`), and classify (FP16 final linear head).
+After this phone's update to Android 17 (HyperOS 4.0.1), LiteRT 2.5.0's MediaTek compiler plugin rejects YOLO26n with
+`Failed to set general per-channel quant params`, so it runs on the GPU.
 
 ### iPhone 17 Pro Core ML
 

@@ -107,8 +107,8 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
   double _confidence = 0.25;
   double _iou = defaultIouThreshold;
 
-  // True while a model is downloading/loading after a size or task tap, so the UI can show a clear loading overlay
-  // instead of looking frozen.
+  // True while a model is downloading/loading, at launch or after a size or task tap, so the UI can show a clear loading
+  // overlay instead of looking frozen.
   bool _isModelLoading = true;
 
   // False until the saved task and model are restored, so the camera view only ever loads the selected model.
