@@ -6,6 +6,7 @@
   the camera view starts is no longer lost. `onModelLoad` now fires once the model is running, and a first model that
   fails to load natively calls `onModelError`.
 - **Fix**: `YOLOView(useGpu: false)` still applies after switching models.
+- **Fix**: Replacing the `controller` of a running `YOLOView` connects the new controller to the camera.
 
 ## 0.9.6
 

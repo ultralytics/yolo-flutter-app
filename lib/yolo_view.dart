@@ -39,10 +39,9 @@ class YOLOView extends StatefulWidget {
   final Function(Map<String, dynamic>)? onStreamingData;
   final Function(double zoomLevel)? onZoomChanged;
 
-  /// Called when an in-place model switch fails while a previously loaded model is still running natively. Carries the
-  /// `modelPath`/`task` of the request that failed so the host can ignore stale failures and only react to the request
-  /// that matches its current selection. Lets the host clear transient UI without the view tearing itself down into a
-  /// full-screen error.
+  /// Called when a model load or in-place switch fails. After a failed switch the previously loaded model keeps running.
+  /// Carries the `modelPath`/`task` of the request that failed so the host can ignore stale failures and only react to
+  /// the request that matches its current selection.
   final void Function(Object error, String modelPath, YOLOTask? task)?
   onModelError;
 
@@ -268,7 +267,7 @@ class _YOLOViewState extends State<YOLOView> {
       await pending; // surface this request's own native failure to the catch below
     } catch (error) {
       if (!mounted || requestId != _resolutionRequestId) return;
-      if (_cameraReady) {
+      if (_platformViewId != null) {
         // A native load or in-place switch failed (e.g. the requested model isn't published at the release tag yet, or
         // the device went offline mid-download) but any previously loaded model is still running natively. Keep the
         // live camera and report the failure out-of-band instead of tearing the view down into a full-screen error.
@@ -301,6 +300,9 @@ class _YOLOViewState extends State<YOLOView> {
       _setupController();
       if (previouslyOwned && previousController != _effectiveController) {
         previousController.dispose();
+      }
+      if (_platformViewId != null) {
+        _effectiveController.init(_methodChannel, _platformViewId!);
       }
     }
 

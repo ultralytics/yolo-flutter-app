@@ -95,31 +95,27 @@ class YOLOPlatformView(
             yoloView.initCamera()
         }
 
-        try {
-            // Set up model loading callback. Dart sends every model, the first included, through `setModel`.
-            yoloView.setOnModelLoadCallback { success ->
-                if (success) {
-                    initialized = true
-                    startStreaming()
-                    val context = yoloView.context
-                    val hasPermissions = android.Manifest.permission.CAMERA.let { permission ->
-                        android.content.pm.PackageManager.PERMISSION_GRANTED == 
-                        ContextCompat.checkSelfPermission(context, permission)
-                    }
-                    if (hasPermissions) {
-                        yoloView.startCamera()
-                    }
-                } else {
-                    initialized = true
+        // Set up model loading callback. Dart sends every model, the first included, through `setModel`.
+        yoloView.setOnModelLoadCallback { success ->
+            if (success) {
+                initialized = true
+                startStreaming()
+                val context = yoloView.context
+                val hasPermissions = android.Manifest.permission.CAMERA.let { permission ->
+                    android.content.pm.PackageManager.PERMISSION_GRANTED == 
+                    ContextCompat.checkSelfPermission(context, permission)
                 }
+                if (hasPermissions) {
+                    yoloView.startCamera()
+                }
+            } else {
+                initialized = true
             }
-            
-            // Set up inference callback
-            yoloView.setOnInferenceCallback { result ->
-                // Callback for compatibility
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error initializing YOLOPlatformView", e)
+        }
+        
+        // Set up inference callback
+        yoloView.setOnInferenceCallback { result ->
+            // Callback for compatibility
         }
     }
     
