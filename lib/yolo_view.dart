@@ -85,19 +85,19 @@ class _YOLOViewState extends State<YOLOView> {
   late MethodChannel _methodChannel;
   late EventChannel _resultEventChannel;
   StreamSubscription<dynamic>? _resultSubscription;
-  YOLOResolvedModel? _resolvedModel;
+  bool _cameraReady = false;
   Object? _resolutionError;
   int _resolutionRequestId = 0;
 
-  // Serializes native `switchModel` calls. Each setModel completes asynchronously on the native side (Android spins a
-  // fresh executor, iOS model creation is async), so two overlapping calls could finish out of order and leave native
+  // Serializes every native model load, the first included, starting once the platform view exists. Each setModel
+  // completes asynchronously on the native side, so two overlapping calls could finish out of order and leave native
   // state behind the latest selection. Chaining them — and skipping any request superseded before its turn — keeps the
   // most recently requested model as the last one actually applied.
-  Future<void> _nativeSwitchChain = Future<void>.value();
+  final Completer<void> _platformViewCreated = Completer<void>();
+  late Future<void> _nativeSwitchChain = _platformViewCreated.future;
 
-  // The model the native side was last asked to load (or settled on after a failed switch reverted it). Tracks native
-  // intent independently of `_resolvedModel`, which is committed only after a switch succeeds and therefore lags an
-  // in-flight switch. Used to decide whether a native switch is actually needed and to dedupe redundant reloads.
+  // The model the native side was last asked to load (or settled on after a failed switch reverted it). Used to decide
+  // whether a native switch is actually needed and to dedupe redundant reloads.
   YOLOResolvedModel? _nativeSwitchTarget;
 
   final String _viewId = UniqueKey().toString();
@@ -217,22 +217,10 @@ class _YOLOViewState extends State<YOLOView> {
     return results;
   }
 
-  Future<void> _resolveModel({bool switchExisting = false}) async {
+  Future<void> _resolveModel() async {
     final requestId = ++_resolutionRequestId;
-    await _performModelResolution(
-      requestId: requestId,
-      switchExisting: switchExisting,
-      modelPath: widget.modelPath,
-      task: widget.task,
-    );
-  }
-
-  Future<void> _performModelResolution({
-    required int requestId,
-    required bool switchExisting,
-    required String modelPath,
-    required YOLOTask? task,
-  }) async {
+    final modelPath = widget.modelPath;
+    final task = widget.task;
     if (mounted) {
       setState(() {
         _resolutionError = null;
@@ -246,62 +234,49 @@ class _YOLOViewState extends State<YOLOView> {
       );
       if (!mounted || requestId != _resolutionRequestId) return;
 
-      if (switchExisting && _platformViewId != null) {
-        // Run the native switch AND the `_resolvedModel` commit inside the serialized chain so overlapping requests
-        // apply strictly in order. The decision to hit the native side compares against `_nativeSwitchTarget` (what
-        // native was last asked / settled on), NOT `_resolvedModel` — `_resolvedModel` is committed only after a
-        // successful switch, so it lags an in-flight switch and would wrongly skip re-applying the latest selection
-        // (e.g. switch to `s` in flight, user taps back to `n`). A request superseded before its turn skips the
-        // native call so the latest selection always wins.
-        final pending = _nativeSwitchChain.then((_) async {
-          if (!mounted || requestId != _resolutionRequestId) return;
-          final alreadyTargeting =
-              _nativeSwitchTarget?.modelPath == resolvedModel.modelPath &&
-              _nativeSwitchTarget?.task == resolvedModel.task;
-          if (!alreadyTargeting) {
-            // Switch BEFORE committing `_resolvedModel`. On failure the native side keeps the previously loaded model
-            // (verified on both platforms), so restore the intent and rethrow — the catch keeps the live camera.
-            final previousTarget = _nativeSwitchTarget;
-            _nativeSwitchTarget = resolvedModel;
-            try {
-              await _effectiveController.switchModel(
-                resolvedModel.modelPath,
-                resolvedModel.task,
-              );
-            } catch (_) {
-              _nativeSwitchTarget = previousTarget;
-              rethrow;
-            }
+      if (!_cameraReady) setState(() => _cameraReady = true);
+
+      // The decision to hit the native side compares against `_nativeSwitchTarget` (what native was last asked /
+      // settled on) inside the serialized chain, so overlapping requests apply strictly in order (e.g. switch to `s`
+      // in flight, user taps back to `n`). A request superseded before its turn skips the native call so the latest
+      // selection always wins.
+      final pending = _nativeSwitchChain.then((_) async {
+        if (!mounted || requestId != _resolutionRequestId) return;
+        final alreadyTargeting =
+            _nativeSwitchTarget?.modelPath == resolvedModel.modelPath &&
+            _nativeSwitchTarget?.task == resolvedModel.task;
+        if (!alreadyTargeting) {
+          // On failure the native side keeps the previously loaded model (verified on both platforms), so restore the
+          // intent and rethrow — the catch keeps the live camera.
+          final previousTarget = _nativeSwitchTarget;
+          _nativeSwitchTarget = resolvedModel;
+          try {
+            await _effectiveController.switchModel(
+              resolvedModel.modelPath,
+              resolvedModel.task,
+            );
+          } catch (_) {
+            _nativeSwitchTarget = previousTarget;
+            rethrow;
           }
-          if (!mounted || requestId != _resolutionRequestId) return;
-          setState(() {
-            _resolvedModel = resolvedModel;
-          });
-          widget.onModelLoad?.call(modelPath, task);
-        });
-        // Keep the chain alive past a failed/superseded switch so later requests still run after this one.
-        _nativeSwitchChain = pending.catchError((_) {});
-        await pending; // surface this request's own native failure to the catch below
-      } else {
-        // Initial load / pre-platform-view: no native switch happens here (creationParams carry the model). Commit
-        // directly and record it as the native target so the first in-place switch compares against the right model.
-        setState(() {
-          _resolvedModel = resolvedModel;
-        });
-        _nativeSwitchTarget = resolvedModel;
+        }
+        if (!mounted || requestId != _resolutionRequestId) return;
         widget.onModelLoad?.call(modelPath, task);
-      }
+      });
+      // Keep the chain alive past a failed/superseded switch so later requests still run after this one.
+      _nativeSwitchChain = pending.catchError((_) {});
+      await pending; // surface this request's own native failure to the catch below
     } catch (error) {
       if (!mounted || requestId != _resolutionRequestId) return;
-      if (switchExisting && _resolvedModel != null) {
-        // An in-place switch failed (e.g. the requested model isn't published at the release tag yet, or the device
-        // went offline mid-download) but the previously loaded model is still running natively. Keep the live camera
-        // and report the failure out-of-band instead of tearing the view down into a full-screen error.
+      if (_cameraReady) {
+        // A native load or in-place switch failed (e.g. the requested model isn't published at the release tag yet, or
+        // the device went offline mid-download) but any previously loaded model is still running natively. Keep the
+        // live camera and report the failure out-of-band instead of tearing the view down into a full-screen error.
         FlutterError.reportError(
           FlutterErrorDetails(
             exception: error,
             library: 'ultralytics_yolo',
-            context: ErrorDescription('switching model to $modelPath'),
+            context: ErrorDescription('loading model $modelPath'),
           ),
         );
         widget.onModelError?.call(error, modelPath, task);
@@ -309,7 +284,6 @@ class _YOLOViewState extends State<YOLOView> {
         logInfo('YOLOView: Failed to load model $modelPath: $error');
         setState(() {
           _resolutionError = error;
-          _resolvedModel = null;
         });
         widget.onModelError?.call(error, modelPath, task);
       }
@@ -346,7 +320,7 @@ class _YOLOViewState extends State<YOLOView> {
     // Handle model or task changes
     if (oldWidget.modelPath != widget.modelPath ||
         oldWidget.task != widget.task) {
-      _resolveModel(switchExisting: _platformViewId != null);
+      _resolveModel();
     }
   }
 
@@ -390,7 +364,7 @@ class _YOLOViewState extends State<YOLOView> {
         ),
       );
     }
-    if (_resolvedModel == null) {
+    if (!_cameraReady) {
       // Match the in-app model-loading veil so the first load and subsequent switches look consistent.
       return const ColoredBox(
         color: Colors.black,
@@ -450,10 +424,7 @@ class _YOLOViewState extends State<YOLOView> {
   }
 
   Map<String, dynamic> _buildCreationParams() {
-    final resolvedModel = _resolvedModel!;
     final creationParams = <String, dynamic>{
-      'modelPath': resolvedModel.modelPath,
-      'task': resolvedModel.task.name,
       'confidenceThreshold': widget.confidenceThreshold,
       'iouThreshold': widget.iouThreshold,
       'numItemsThreshold': _effectiveController.numItemsThreshold,
@@ -512,6 +483,7 @@ class _YOLOViewState extends State<YOLOView> {
     }
 
     _subscribeToResults();
+    _platformViewCreated.complete();
   }
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {

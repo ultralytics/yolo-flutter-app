@@ -310,6 +310,11 @@ void main() {
     expect(view().modelPath, '${documents.path}/custom.tflite');
     expect(view().task, YOLOTask.detect);
     expect(find.text('My Model'), findsOneWidget);
+    view().onModelLoad?.call(
+      '${documents.path}/custom.tflite',
+      YOLOTask.detect,
+    );
+    await tester.pump();
     view().onModelError?.call(
       const SocketException('Failed host lookup'),
       '${documents.path}/custom.tflite',

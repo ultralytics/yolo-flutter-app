@@ -1,3 +1,12 @@
+## 0.9.7
+
+- **Fix**: `YOLOShowcase` reopens the model you last selected. Before, the camera could keep running the default YOLO26n
+  while the screen showed your custom model's name.
+- **Fix**: `YOLOView` loads its first model through the same ordered queue as later switches, so a model changed while
+  the camera view starts is no longer lost. `onModelLoad` now fires once the model is running, and a first model that
+  fails to load natively calls `onModelError`.
+- **Fix**: `YOLOView(useGpu: false)` still applies after switching models.
+
 ## 0.9.6
 
 - **Fix**: Stop the app from crashing on launch on Android 13 MediaTek phones. On MediaTek, the NPU is now used only on

@@ -111,6 +111,9 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
   // instead of looking frozen.
   bool _isModelLoading = false;
 
+  // False until the saved task and model are restored, so the camera view only ever loads the selected model.
+  bool _selectionRestored = false;
+
   Future<String?>? _qrScan;
   bool _isPaused = false;
   bool _torchOn = false;
@@ -223,6 +226,7 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
         models.where((model) => model.id == storedModel).firstOrNull;
     if (mounted) {
       setState(() {
+        _selectionRestored = true;
         _currentCustomModel = selected;
         if (selected != null) _currentTask = selected.task;
         if (storedTask != null && selected == null) {
@@ -793,14 +797,15 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                YOLOView(
-                  modelPath: _currentModelId,
-                  task: _currentTask,
-                  controller: _controller,
-                  onPerformanceMetrics: _onPerformanceMetrics,
-                  onModelError: _onModelError,
-                  onModelLoad: _onModelLoaded,
-                ),
+                if (_selectionRestored)
+                  YOLOView(
+                    modelPath: _currentModelId,
+                    task: _currentTask,
+                    controller: _controller,
+                    onPerformanceMetrics: _onPerformanceMetrics,
+                    onModelError: _onModelError,
+                    onModelLoad: _onModelLoaded,
+                  ),
                 // Gesture layer above YOLOView but behind controls so taps on segmented buttons / sliders still reach
                 // those widgets first.
                 Positioned.fill(

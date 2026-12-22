@@ -40,6 +40,9 @@ public final class SwiftYOLOPlatformView: NSObject,
   private var currentConfidenceThreshold: Double = 0.25
   private var currentNumItemsThreshold: Int = 30
 
+  // Compute preference for every model this view loads
+  private var useGpu = true
+
   init(
     frame: CGRect,
     viewId: Int64,
@@ -71,17 +74,12 @@ public final class SwiftYOLOPlatformView: NSObject,
     // Set self as stream handler for event channel
     self.eventChannel.setStreamHandler(self)
 
-    if let dict = args as? [String: Any],
-      let modelName = dict["modelPath"] as? String,
-      let taskRaw = dict["task"] as? String
-    {
-      let task = YOLOTask.fromString(taskRaw)
-
+    if let dict = args as? [String: Any] {
       // Get new threshold parameters
       let confidenceThreshold = dict["confidenceThreshold"] as? Double ?? 0.25
       let iouThreshold = dict["iouThreshold"] as? Double
       let numItemsThreshold = dict["numItemsThreshold"] as? Int ?? 30
-      let useGpu = dict["useGpu"] as? Bool ?? true
+      self.useGpu = dict["useGpu"] as? Bool ?? true
 
       // Get lensFacing parameter
       let lensFacingParam = dict["lensFacing"] as? String ?? "back"
@@ -92,14 +90,8 @@ public final class SwiftYOLOPlatformView: NSObject,
       self.currentConfidenceThreshold = confidenceThreshold
       self.currentNumItemsThreshold = numItemsThreshold
 
-      // Create YOLOView
-      yoloView = YOLOView(
-        frame: frame,
-        modelPathOrName: modelName,
-        task: task,
-        useGpu: useGpu,
-        cameraPosition: cameraPosition
-      )
+      // Create YOLOView. Dart sends every model, the first included, through `setModel`.
+      yoloView = YOLOView(frame: frame, cameraPosition: cameraPosition)
 
       // Configure YOLOView streaming functionality
       setupYOLOViewStreaming(args: dict)
@@ -383,10 +375,9 @@ public final class SwiftYOLOPlatformView: NSObject,
           let taskString = args["task"] as? String
         {
           let task = YOLOTask.fromString(taskString)
-          let useGpu = args["useGpu"] as? Bool ?? true
 
           // Use YOLOView's setModel method to switch the model
-          self.yoloView?.setModel(modelPathOrName: modelPath, task: task, useGpu: useGpu) {
+          self.yoloView?.setModel(modelPathOrName: modelPath, task: task, useGpu: self.useGpu) {
             modelResult in
             switch modelResult {
             case .success:
