@@ -253,16 +253,21 @@ public class YOLOView: UIView, VideoCaptureDelegate {
   // Camera-flip blur transition (ported from yolo-ios-app YOLOView.swift).
   private weak var cameraTransitionView: UIView?
 
-  public init(
+  public convenience init(
     frame: CGRect,
     modelPathOrName: String,
     task: YOLOTask,
     useGpu: Bool = true,
     cameraPosition: AVCaptureDevice.Position = .back
   ) {
+    self.init(frame: frame, cameraPosition: cameraPosition)
+    setModel(modelPathOrName: modelPathOrName, task: task, useGpu: useGpu)
+  }
+
+  /// Creates a camera view with no model; call `setModel` to load one.
+  public init(frame: CGRect, cameraPosition: AVCaptureDevice.Position) {
     self.videoCapture = VideoCapture()
     super.init(frame: frame)
-    setModel(modelPathOrName: modelPathOrName, task: task, useGpu: useGpu)
     setUpOrientationChangeNotification()
     self.setUpBoundingBoxViews()
     self.setupUI()
@@ -427,10 +432,6 @@ public class YOLOView: UIView, VideoCaptureDelegate {
       return
     }
 
-    // Use the package default for numItemsThreshold at create time. The live `sliderNumItems` value is applied after
-    // load via setNumItemsThreshold (cached path + sliderChanged); reading it here is unsafe because init() calls
-    // setModel() BEFORE setupUI() configures the slider, so on first load sliderNumItems.value is still 0 (which would
-    // cap detections to zero).
     BasePredictor.create(
       for: task, modelURL: unwrappedModelURL, isRealTime: true, useGpu: useGpu
     ) { result in

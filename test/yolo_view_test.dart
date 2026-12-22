@@ -225,7 +225,7 @@ void main() {
           home: Scaffold(
             body: YOLOView(
               modelPath: 'assets/yolo_new.tflite',
-              task: YOLOTask.segment,
+              task: YOLOTask.detect,
               controller: controller,
             ),
           ),
@@ -359,8 +359,6 @@ void main() {
         );
         final creationParams =
             androidView.creationParams! as Map<dynamic, dynamic>;
-        expect(creationParams['modelPath'], 'camera_model.tflite');
-        expect(creationParams['task'], 'detect');
         expect(creationParams['confidenceThreshold'], 0.4);
         expect(creationParams['iouThreshold'], 0.6);
         expect(creationParams['useGpu'], isFalse);
@@ -381,7 +379,7 @@ void main() {
           'analysisWidth': 1280,
           'analysisHeight': 960,
         });
-        expect(loadedModels, ['camera_model.tflite']);
+        expect(loadedModels, isEmpty);
 
         final viewId = creationParams['viewId'] as String;
         final controlChannel = MethodChannel(
@@ -421,6 +419,13 @@ void main() {
           controlCalls.map((call) => call.method),
           contains('setStreamingConfig'),
         );
+        expect(
+          controlCalls
+              .singleWhere((call) => call.method == 'setModel')
+              .arguments,
+          {'modelPath': 'camera_model.tflite', 'task': 'detect'},
+        );
+        expect(loadedModels, ['camera_model.tflite']);
 
         events!.success({'type': 'zoom', 'value': 1.8});
         await tester.pump();
@@ -471,6 +476,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: YOLOView(
+              key: UniqueKey(),
               modelPath: 'camera_model.tflite',
               task: YOLOTask.detect,
               onStreamingData: streamingData.add,
@@ -539,6 +545,9 @@ void main() {
           ),
         );
 
+        // A model replaced before the platform view exists never reaches native; only the latest selection loads.
+        await tester.pumpWidget(view('stale.tflite'));
+        await tester.pump();
         await tester.pumpWidget(view('first.tflite'));
         await tester.pump();
         final androidView = tester.widget<AndroidView>(
@@ -576,6 +585,8 @@ void main() {
         androidView.onPlatformViewCreated?.call(9);
         await tester.pump();
         expect(sinks, hasLength(1));
+        expect(switched, ['first.tflite']);
+        expect(loaded, ['first.tflite']);
 
         // Malformed payloads are dropped; valid detections in the same frame still arrive.
         const box = {'left': 1.0, 'top': 2.0, 'right': 3.0, 'bottom': 4.0};
@@ -634,7 +645,7 @@ void main() {
         // In-place switches: success, a native failure that keeps the camera, then back to the running model.
         await tester.pumpWidget(view('second.tflite'));
         await tester.pump();
-        expect(switched, ['second.tflite']);
+        expect(switched, ['first.tflite', 'second.tflite']);
         expect(loaded.last, 'second.tflite');
 
         await tester.pumpWidget(view('broken.tflite'));
@@ -645,7 +656,7 @@ void main() {
 
         await tester.pumpWidget(view('second.tflite'));
         await tester.pump();
-        expect(switched, ['second.tflite', 'broken.tflite']);
+        expect(switched, ['first.tflite', 'second.tflite', 'broken.tflite']);
         expect(loaded.last, 'second.tflite');
         debugDefaultTargetPlatformOverride = null;
       },

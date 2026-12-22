@@ -19,7 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
-  ultralytics_yolo: ^0.9.6
+  ultralytics_yolo: ^0.9.7
 ```
 
 Run the installation command:

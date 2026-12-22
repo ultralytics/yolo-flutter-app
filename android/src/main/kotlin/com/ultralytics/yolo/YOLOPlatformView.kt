@@ -44,6 +44,9 @@ class YOLOPlatformView(
     
     // Unique ID to send to Flutter
     private val viewUniqueId: String
+
+    // Compute preference for every model this view loads
+    private val useGpu = creationParams?.get("useGpu") as? Boolean ?: true
     
     // Retry handler for reconnection
     private val retryHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -55,9 +58,6 @@ class YOLOPlatformView(
             Log.w(TAG, "YOLOPlatformView[$viewId init]: Using platform int viewId '$it' as fallback")
         }
 
-        // Parse model path and task from creation params
-        var modelPath = creationParams?.get("modelPath") as? String ?: "yolo26n"
-        val taskString = creationParams?.get("task") as? String ?: "detect"
         val confidenceParam = creationParams?.get("confidenceThreshold") as? Double ?: 0.25
 
         // Parse lensFacing parameter
@@ -95,40 +95,27 @@ class YOLOPlatformView(
             yoloView.initCamera()
         }
 
-        try {
-            // Resolve model path
-            modelPath = resolveModelPath(context, modelPath)
-            val task = YOLOTask.valueOf(taskString.uppercase())
-
-            // Set up model loading callback
-            yoloView.setOnModelLoadCallback { success ->
-                if (success) {
-                    initialized = true
-                    startStreaming()
-                    val context = yoloView.context
-                    val hasPermissions = android.Manifest.permission.CAMERA.let { permission ->
-                        android.content.pm.PackageManager.PERMISSION_GRANTED == 
-                        ContextCompat.checkSelfPermission(context, permission)
-                    }
-                    if (hasPermissions) {
-                        yoloView.startCamera()
-                    }
-                } else {
-                    initialized = true
+        // Set up model loading callback. Dart sends every model, the first included, through `setModel`.
+        yoloView.setOnModelLoadCallback { success ->
+            if (success) {
+                initialized = true
+                startStreaming()
+                val context = yoloView.context
+                val hasPermissions = android.Manifest.permission.CAMERA.let { permission ->
+                    android.content.pm.PackageManager.PERMISSION_GRANTED == 
+                    ContextCompat.checkSelfPermission(context, permission)
                 }
+                if (hasPermissions) {
+                    yoloView.startCamera()
+                }
+            } else {
+                initialized = true
             }
-            
-            // Set up inference callback
-            yoloView.setOnInferenceCallback { result ->
-                // Callback for compatibility
-            }
-            
-            // Load model
-            val useGpu = creationParams?.get("useGpu") as? Boolean ?: true
-            yoloView.setModel(modelPath, task, useGpu)
-            
-        } catch (e: Exception) {
-            Log.e(TAG, "Error initializing YOLOPlatformView", e)
+        }
+        
+        // Set up inference callback
+        yoloView.setOnInferenceCallback { result ->
+            // Callback for compatibility
         }
     }
     
@@ -368,7 +355,6 @@ class YOLOPlatformView(
                 "setModel" -> {
                     var modelPath = call.argument<String>("modelPath")
                     val taskString = call.argument<String>("task")
-                    val useGpu = call.argument<Boolean>("useGpu") ?: true
                     
                     if (modelPath == null || taskString == null) {
                         result.error("invalid_args", "modelPath and task are required", null)

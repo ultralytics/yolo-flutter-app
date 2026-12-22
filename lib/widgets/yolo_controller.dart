@@ -80,9 +80,7 @@ class YOLOViewController {
       'numItemsThreshold': _numItemsThreshold,
     });
     // Re-apply state set before the platform view attached, which would otherwise be silently dropped.
-    if (!_showOverlays) {
-      _invoke('setShowOverlays', {'visible': false});
-    }
+    _invoke('setShowOverlays', {'visible': _showOverlays});
   }
 
   Future<T?> _invoke<T>(String method, [Map<String, dynamic>? args]) async {

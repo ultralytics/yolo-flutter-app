@@ -107,9 +107,12 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
   double _confidence = 0.25;
   double _iou = defaultIouThreshold;
 
-  // True while a model is downloading/loading after a size or task tap, so the UI can show a clear loading overlay
-  // instead of looking frozen.
-  bool _isModelLoading = false;
+  // True while a model is downloading/loading, at launch or after a size or task tap, so the UI can show a clear loading
+  // overlay instead of looking frozen.
+  bool _isModelLoading = true;
+
+  // False until the saved task and model are restored, so the camera view only ever loads the selected model.
+  bool _selectionRestored = false;
 
   Future<String?>? _qrScan;
   bool _isPaused = false;
@@ -214,25 +217,26 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
   }
 
   Future<void> _bootstrap() async {
-    final prefs = await SharedPreferences.getInstance();
-    final storedTask = prefs.getString(_prefsTaskKey);
-    final storedModel = prefs.getString('ultralytics_yolo.showcase.model');
-    final models = await YOLOModelManager.installedModels();
-    final selected =
-        widget.model ??
-        models.where((model) => model.id == storedModel).firstOrNull;
-    if (mounted) {
-      setState(() {
-        _currentCustomModel = selected;
-        if (selected != null) _currentTask = selected.task;
-        if (storedTask != null && selected == null) {
-          final parsed = YOLOTaskParsing.tryParse(storedTask);
-          if (parsed != null) _currentTask = parsed;
-        }
-      });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedTask = prefs.getString(_prefsTaskKey);
+      final storedModel = prefs.getString('ultralytics_yolo.showcase.model');
+      final models = await YOLOModelManager.installedModels();
+      final selected =
+          widget.model ??
+          models.where((model) => model.id == storedModel).firstOrNull;
+      _currentCustomModel = selected;
+      if (selected != null) _currentTask = selected.task;
+      if (storedTask != null && selected == null) {
+        final parsed = YOLOTaskParsing.tryParse(storedTask);
+        if (parsed != null) _currentTask = parsed;
+      }
+    } finally {
+      // Unreadable saved state still opens the camera, on the initial selection.
+      if (mounted) setState(() => _selectionRestored = true);
+      // Defer lens enumeration to after the platform view is initialized.
+      unawaited(_refreshLenses());
     }
-    // Defer lens enumeration to after the platform view is initialized.
-    unawaited(_refreshLenses());
   }
 
   @override
@@ -793,14 +797,15 @@ class _YOLOShowcaseState extends State<YOLOShowcase> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                YOLOView(
-                  modelPath: _currentModelId,
-                  task: _currentTask,
-                  controller: _controller,
-                  onPerformanceMetrics: _onPerformanceMetrics,
-                  onModelError: _onModelError,
-                  onModelLoad: _onModelLoaded,
-                ),
+                if (_selectionRestored)
+                  YOLOView(
+                    modelPath: _currentModelId,
+                    task: _currentTask,
+                    controller: _controller,
+                    onPerformanceMetrics: _onPerformanceMetrics,
+                    onModelError: _onModelError,
+                    onModelLoad: _onModelLoaded,
+                  ),
                 // Gesture layer above YOLOView but behind controls so taps on segmented buttons / sliders still reach
                 // those widgets first.
                 Positioned.fill(
