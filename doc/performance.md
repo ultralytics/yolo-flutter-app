@@ -12,7 +12,7 @@ Good performance comes from choosing the right model, limiting unnecessary work,
 
 Depth stretches the full image to the model input on Android and iOS, matching Ultralytics validation and calibration.
 The full model-resolution map covers the original image; official models return 640×640 maps without cropped padding.
-The iOS implementation requires UltralyticsYOLO 8.9.25.
+The iOS implementation requires UltralyticsYOLO 8.9.26.
 
 Validated on Xiaomi 17 with the official YOLO26n depth model: CPU and GPU inference for 1280×720, 720×1280 and
 1242×375 images, plus live front and rear cameras in all four portrait/landscape orientations. Each result returned a
@@ -189,10 +189,12 @@ Engine result; the Pixel and Galaxy tables above record GPU only because every m
 ### iPhone 17 Pro Core AI
 
 Core ML remains the default, and Core AI (`.aimodel`) is an opt-in for iOS 27 and later devices (see the
-[model guide](models.md)). Measured in the native iOS app on an iPhone 17 Pro with iOS 27.0, not through this Flutter
-plugin, which runs the same `UltralyticsYOLO` predictors: end to end (preprocessing + inference + postprocessing) Core AI
-is level with Core ML rather than faster, it is slower for semantic, depth, and CPU-only inference, its FP16 assets are
-twice the download, and the iOS 27.0 runtime still returns wrong results for some graphs. The
+[model guide](models.md)). Measured in the native `UltralyticsYOLO` 8.9.26 SDK on an iPhone 17 Pro with iOS 27.3, not
+through this Flutter plugin, which runs the same predictors: end to end (preprocessing + inference + postprocessing) the
+official INT8 Core AI assets are faster than Core ML for all seven YOLO26n tasks (detect 2.35 against 3.06 ms) and 1.3x
+to 1.5x faster for YOLO26s to x detection, at about the same download size. On the CPU alone Core AI is about 3x
+slower than Core ML, and the end-to-end head and an in-graph semantic class map still return wrong results under
+hardware acceleration, which the official raw-head assets avoid. The
 [yolo-ios-app performance record](https://github.com/ultralytics/yolo-ios-app/blob/main/docs/performance.md) owns the
 full tables, findings, and known runtime issues.
 
