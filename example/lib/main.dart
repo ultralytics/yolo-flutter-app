@@ -11,13 +11,6 @@ void main() {
   AppLinks();
   // Not AndroidX enableEdgeToEdge(): Google Play flags the deprecated window calls inside it.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarContrastEnforced: false,
-    ),
-  );
   runApp(const YOLOExampleApp());
 }
 
@@ -30,6 +23,15 @@ class YOLOExampleApp extends StatelessWidget {
       title: 'Ultralytics YOLO',
       themeMode: ThemeMode.dark,
       theme: ThemeData.dark(useMaterial3: true),
+      // MaterialApp sets an opaque navigation bar, so override its style from inside the tree
+      builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: child!,
+      ),
       initialRoute: '/',
       routes: {
         '/': (_) => const CameraInferenceScreen(),
