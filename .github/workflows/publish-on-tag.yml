@@ -114,7 +114,7 @@ jobs:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_HUBWEB }}
           payload: |
             text: >-
-              <!subteam^S07NKMNECKH> *${{ github.workflow }}* ${{ needs.release.result == 'success' && '✅' || '❌' }} `${{ github.repository }}` ${{ needs.release.outputs.message || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>
+              <!subteam^S07NKMNECKH> *Publish to pub.dev* ${{ needs.release.result == 'success' && '✅' || '❌' }} `${{ github.repository }}` ${{ needs.release.outputs.message || github.ref_name }}  <https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}|*Run*>
 
   play-internal:
     if: github.repository == 'ultralytics/yolo-flutter-app'
@@ -194,7 +194,9 @@ jobs:
         run: scripts/publish_play_store.sh internal
 
   play-production:
-    needs: play-internal
+    # Don't wait for approval after a failed release: GitHub can't rerun its jobs until the whole run ends
+    needs: [release, play-internal]
+    if: ${{ !cancelled() && !failure() && needs.play-internal.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: play-production
