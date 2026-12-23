@@ -12,7 +12,12 @@
                 <dist:conditions>
                     <dist:min-sdk dist:value="31" />
                     <dist:device-groups>
-                        <dist:device-group dist:name="qualcomm_npu" />
+                        <dist:device-group dist:name="qualcomm_npu_v68" />
+                        <dist:device-group dist:name="qualcomm_npu_v69" />
+                        <dist:device-group dist:name="qualcomm_npu_v73" />
+                        <dist:device-group dist:name="qualcomm_npu_v75" />
+                        <dist:device-group dist:name="qualcomm_npu_v79" />
+                        <dist:device-group dist:name="qualcomm_npu_v81" />
                     </dist:device-groups>
                 </dist:conditions>
             </dist:install-time>
