@@ -21,8 +21,8 @@ android {
         jniLibs {
             // LiteRT loads Qualcomm dispatch and Hexagon Skel libs from nativeLibraryDir via filesystem paths.
             useLegacyPackaging = true
-            // LiteRT uses Hexagon HTP v68-v81 only; drop unused DSP (v66), QNN GPU, and unreleased v85 libs.
-            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so", "**/libQnnHtpV85*.so"]
+            // Drop unused DSP (v66) and QNN GPU libs; :qualcomm_npu_v* modules deliver each phone's Hexagon version.
+            excludes += ["**/libQnnDsp*.so", "**/libQnnGpu.so", "**/libQnnHtpV*.so"]
         }
     }
 }

@@ -26,3 +26,8 @@ plugins {
 rootProject.name = "YOLOFlutterAndroidApp"
 include ":app"
 include ":qualcomm_npu"
+["v68", "v69", "v73", "v75", "v79", "v81"].each { version ->
+    include ":qualcomm_npu_$version"
+    project(":qualcomm_npu_$version").projectDir = file("qualcomm_npu/$version")
+    project(":qualcomm_npu_$version").buildFileName = "../hexagon.gradle"
+}

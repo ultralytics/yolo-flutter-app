@@ -88,9 +88,10 @@ android {
         }
     }
 
-    // Deliver the large Qualcomm QNN runtime (~72 MB) only to supported Snapdragon devices via Play Feature Delivery,
-    // keeping Pixel, Galaxy Exynos, MediaTek, and other Android downloads lean.
-    dynamicFeatures = [":qualcomm_npu"]
+    // Deliver the large Qualcomm QNN runtime only to supported Snapdragon devices via Play Feature Delivery, keeping
+    // Pixel, Galaxy Exynos, MediaTek, and other Android downloads lean. :qualcomm_npu holds the shared libraries
+    // (~41 MB) and each :qualcomm_npu_v* the ~5 MB for one Hexagon version, so a phone downloads only its own.
+    dynamicFeatures = rootProject.subprojects.findAll { it.name.startsWith("qualcomm_npu") }*.path
     bundle {
         deviceTargetingConfig = file("device_targeting_configuration.xml")
         deviceGroup {
@@ -114,8 +115,8 @@ dependencies {
         implementation("com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.5.0")
     }
     // LiteRT MediaTek NPU dispatch is ~0.6 MB (uses OS-bundled Neuron), so it stays in the base module. Qualcomm's
-    // QNN runtime lives in the :qualcomm_npu Play Feature Delivery module. Google Tensor compiles only for allowlisted
-    // apps, and Samsung Exynos has no on-device LiteRT compiler.
+    // QNN runtime lives in the :qualcomm_npu* Play Feature Delivery modules. Google Tensor compiles only for
+    // allowlisted apps, and Samsung Exynos has no on-device LiteRT compiler.
     implementation("com.google.ai.edge.litert:litert-npu-runtime-mediatek:2.5.0")
 }
 
