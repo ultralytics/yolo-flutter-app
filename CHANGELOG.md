@@ -1,3 +1,8 @@
+## 0.9.9
+
+- **Fix**: Example app: keep the status bar icons light, so they stay readable on phones in light mode, and drop the
+  edge-to-edge call that Google Play reports as deprecated. Flutter already draws edge to edge on Android 15 and later.
+
 ## 0.9.8
 
 - **Performance**: Run INT8 models on the CPU instead of the GPU on Tensor G5 (Pixel 10), where the CPU is faster:
