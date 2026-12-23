@@ -1,6 +1,6 @@
 # Google Play Store Deployment
 
-Releases are automatic: every `vX.Y.Z` tag runs [`play-store.yml`](../.github/workflows/play-store.yml), which writes the
+Releases are automatic: every `vX.Y.Z` tag runs [`publish-on-tag.yml`](../.github/workflows/publish-on-tag.yml), which writes the
 "What's new" text, uploads to internal testing, and waits for approval of the `play-production` environment before it
 promotes the same build to production. To retry a release, run that workflow again. The steps below are the manual
 fallback.
