@@ -210,7 +210,7 @@ done
 
 (cd "$REPO_ROOT" && flutter pub get)
 (cd "$EXAMPLE_DIR" && flutter pub get)
-(cd "$EXAMPLE_DIR" && flutter build appbundle --release --target-platform android-arm64)
+(cd "$EXAMPLE_DIR" && FORCE_BUNDLED_MODELS=1 flutter build appbundle --release --target-platform android-arm64)
 
 TMP_STORE_DIR="$(mktemp -d "$STORE_DIR/.tmp-play-store-assets.XXXXXX")"
 
@@ -227,6 +227,12 @@ TMP_FEATURE_GRAPHIC="$TMP_STORE_DIR/$(basename "$FEATURE_GRAPHIC")"
 install -m 0644 "$AAB_SOURCE" "$TMP_AAB"
 
 verify_aab_entrypoint "$TMP_AAB"
+
+MODEL_COUNT="$(unzip -l "$TMP_AAB" | grep -c 'assets/models/yolo26n.*_int8\.tflite$' || true)"
+if [ "$MODEL_COUNT" -ne 7 ]; then
+  echo "build_play_store_assets: AAB bundles $MODEL_COUNT of 7 models" >&2
+  exit 1
+fi
 
 if [ -n "$NOTES_SOURCE" ]; then
   install -m 0644 "$NOTES_SOURCE" "$TMP_NOTES"
