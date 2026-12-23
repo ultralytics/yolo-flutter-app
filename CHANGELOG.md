@@ -1,3 +1,8 @@
+## 0.9.9
+
+- **Fix**: Example app: keep the status and navigation bar icons light, so they stay readable on phones in light mode,
+  and set up edge-to-edge display through Flutter instead of the AndroidX call that Google Play reports as deprecated.
+
 ## 0.9.8
 
 - **Performance**: Run INT8 models on the CPU instead of the GPU on Tensor G5 (Pixel 10), where the CPU is faster:
