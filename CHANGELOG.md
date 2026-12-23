@@ -1,3 +1,8 @@
+## 0.9.8
+
+- **Performance**: Run INT8 models on the CPU instead of the GPU on Tensor G5 (Pixel 10), where the CPU is faster:
+  YOLO26n detect drops from 50 to 30 ms per image and classify from 19 to 3 ms. Float models still use the GPU.
+
 ## 0.9.7
 
 - **Fix**: `YOLOShowcase` reopens the model you last selected. Before, the camera could keep running the default YOLO26n
