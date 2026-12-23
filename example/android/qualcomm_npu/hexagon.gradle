@@ -1,0 +1,55 @@
+// Shared by the :qualcomm_npu_v* modules, which each deliver the Skel and Stub libraries of one Hexagon version.
+plugins {
+    id "com.android.dynamic-feature"
+}
+
+def version = projectDir.name
+
+configurations {
+    qnnRuntime
+}
+
+// Extract the two libraries instead of depending on qnn-runtime, which AGP rejects in more than one feature module.
+def extractHexagonLibs = tasks.register("extractHexagonLibs", Sync) {
+    from(zipTree(provider { configurations.qnnRuntime.singleFile })) {
+        include "jni/arm64-v8a/libQnnHtp${version.toUpperCase()}*.so"
+        eachFile { path = path - "jni/" }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir("hexagon")
+}
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(extractHexagonLibs)
+}
+
+android {
+    namespace = "com.ultralytics.yolo.example.qualcomm_npu.$version"
+    compileSdk = rootProject.project(":app").android.compileSdk
+
+    defaultConfig {
+        // Match :app's minSdk so AAPT2 package ID assignment stays aligned; API 31+ gating lives in dist:conditions.
+        minSdk = rootProject.project(":app").android.defaultConfig.minSdk
+    }
+
+    buildTypes {
+        profile {
+            matchingFallbacks = ['release']
+        }
+    }
+
+    sourceSets {
+        main.jniLibs.srcDir layout.buildDirectory.dir("hexagon").get().asFile
+    }
+
+    packaging {
+        jniLibs {
+            // LiteRT loads Hexagon Skel libs from nativeLibraryDir via filesystem paths.
+            useLegacyPackaging = true
+        }
+    }
+}
+
+dependencies {
+    implementation project(":app")
+    qnnRuntime("com.qualcomm.qti:qnn-runtime:2.53.0@aar")
+}

@@ -182,7 +182,7 @@ final yolo = YOLO(
 );
 ```
 
-未添加上述 Gradle 配置时，加载 `_qnn.onnx` 模型会返回明确的错误信息，TFLite 模型不受影响。随附的示例应用默认不包含 `onnxruntime-android-qnn`，如需在设备上测试 `_qnn.onnx` 模型，请使用 `ENABLE_QNN=1` 构建（例如 `ENABLE_QNN=1 flutter run --release`）；对于标准 `.tflite` 模型，示例应用在基础模块中打包 MediaTek NPU 运行时，并通过 `:qualcomm_npu` Play Feature Delivery 模块按条件在安装时向支持的 Snapdragon 设备分发 Qualcomm 运行时（直接 APK/`flutter run` 构建需添加 `ENABLE_QNN=1` 以包含 Snapdragon LiteRT NPU 运行时，参见 [`useGpu` 指南](doc/use_gpu_feature.md#android)）。CPU/GPU/NPU 实测数据与调优说明见[性能指南](doc/performance.md)。
+未添加上述 Gradle 配置时，加载 `_qnn.onnx` 模型会返回明确的错误信息，TFLite 模型不受影响。随附的示例应用默认不包含 `onnxruntime-android-qnn`，如需在设备上测试 `_qnn.onnx` 模型，请使用 `ENABLE_QNN=1` 构建（例如 `ENABLE_QNN=1 flutter run --release`）；对于标准 `.tflite` 模型，示例应用在基础模块中打包 MediaTek NPU 运行时，并通过 `:qualcomm_npu*` Play Feature Delivery 模块按条件在安装时向支持的 Snapdragon 设备分发 Qualcomm 运行时（直接 APK/`flutter run` 构建需添加 `ENABLE_QNN=1` 以包含 Snapdragon LiteRT NPU 运行时，参见 [`useGpu` 指南](doc/use_gpu_feature.md#android)）。CPU/GPU/NPU 实测数据与调优说明见[性能指南](doc/performance.md)。
 
 ## 🧭 官方模型还是自定义模型
 
