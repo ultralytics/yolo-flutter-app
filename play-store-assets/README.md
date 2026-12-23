@@ -1,5 +1,10 @@
 # Google Play Store Deployment
 
+Releases are automatic: every `vX.Y.Z` tag runs [`play-store.yml`](../.github/workflows/play-store.yml), which writes the
+"What's new" text, uploads to internal testing, and waits for approval of the `play-production` environment before it
+promotes the same build to production. To retry a release, run that workflow again. The steps below are the manual
+fallback.
+
 This directory is the local Google Play Console staging area for the example Android app. Generated files here are
 ignored by git and excluded from the pub package; only this README and the feature graphic are tracked.
 
