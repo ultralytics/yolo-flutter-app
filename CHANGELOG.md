@@ -1,7 +1,7 @@
 ## 0.9.9
 
-- **Fix**: Example app: keep the status and navigation bar icons light, so they stay readable on phones in light mode,
-  and set up edge-to-edge display through Flutter instead of the AndroidX call that Google Play reports as deprecated.
+- **Fix**: Example app: keep the status bar icons light, so they stay readable on phones in light mode, and drop the
+  edge-to-edge call that Google Play reports as deprecated. Flutter already draws edge to edge on Android 15 and later.
 
 ## 0.9.8
 
