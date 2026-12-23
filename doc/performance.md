@@ -88,9 +88,12 @@ device because Google does not publish them in the linked specifications.
 **Benchmark:** Mean of 15 `predict()` calls after 3 warmups on `bus.jpg`, using release (R8) `ultralytics_yolo` `0.9.3`
 and the official static INT8 `v0.7.0` assets. Native logs confirmed every CPU row used 6-thread LiteRT XNNPACK and every
 GPU row delegated the complete graph to LiteRT OpenCL (`LITERT_CL`). On Tensor G5's PowerVR GPU, 6-thread XNNPACK INT8
-is faster than OpenCL across all seven tasks (`useGpu: false` opts into CPU).
+matches or beats OpenCL on all seven tasks, so since `0.9.8` the plugin runs `int8` models on the CPU there by default.
+LiteRT's GPU accelerator emulates INT8, and none of its 2.5.0 precision, storage, priority, or backend options made up the
+difference. The CPU also stays ahead under load: in the last 10 seconds of a 60-second back-to-back detect run it averaged
+33.6 ms, against 51.9 ms on the GPU.
 The Tensor NPU has no YOLO LiteRT column: on-device compilation fails because Google's EdgeTPU service rejects apps
-that are not on its allowlist, and LiteRT then falls back to the GPU. Google supports Tensor only through
+that are not on its allowlist. Google supports Tensor only through
 [ahead-of-time compilation](https://developers.google.com/edge/litert/next/npu) with the
 [Tensor SDK](https://developers.google.com/edge/litert/next/tensor-sdk) beta, which requires sign-up.
 

@@ -22,8 +22,9 @@ import kotlin.math.sqrt
  *
  * Accelerator ladder: the NPU first when the app packages LiteRT's dispatch library for the device's SoC vendor and the
  * whole model compiles for it, then the GPU, falling back to multi-threaded XNNPACK CPU when the GPU can't compile the
- * model. Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles the whole graph for one accelerator, and
- * an NPU compile is kept only when every op runs on the NPU, so a model runs fully on one accelerator.
+ * model or is known to run it slower than the CPU. Unlike the old `Interpreter`+`GpuDelegate`, `CompiledModel` compiles
+ * the whole graph for one accelerator, and an NPU compile is kept only when every op runs on the NPU, so a model runs
+ * fully on one accelerator.
  *
  * Input tensor name is `images` for legacy onnx2tf exports and `args_0` for litert-torch (`format=litert`) exports;
  * outputs can be `output_0`, `output_1`, ... for litert-torch, `output0`, `output1`, ... for current Ultralytics
@@ -86,7 +87,10 @@ class LiteRtModel(
                 Log.w(tag, "NPU accelerator could not run model, falling back to GPU: ${e.message}")
             }
         }
-        if (prepared == null && useGpu) {
+        // LiteRT emulates INT8 on the GPU, which the Tensor G5's PowerVR runs slower than XNNPACK runs INT8 on the CPU.
+        val slowGpu = Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL == "Tensor G5" &&
+            File(modelPath).name.contains("int8")
+        if (prepared == null && useGpu && !slowGpu) {
             try {
                 prepared = prepareModel(modelPath, Accelerator.GPU)
                 acc = "GPU"
