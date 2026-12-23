@@ -22,7 +22,8 @@ CODE="${VERSION##*+}"
 APP="androidpublisher/v3/applications/com.ultralytics.yolo"
 API="https://androidpublisher.googleapis.com/$APP"
 
-play() { curl -sS --fail-with-body -H "Authorization: Bearer $PLAY_TOKEN" "$@"; }
+# Log every response, so a rejected request shows Google Play's reason
+play() { curl -sS --fail-with-body -H "Authorization: Bearer $PLAY_TOKEN" "$@" | tee /dev/stderr; }
 
 EDIT="$(play -X POST -H "Content-Length: 0" "$API/edits" | jq -er .id)"
 
@@ -39,5 +40,5 @@ else
 fi
 
 jq '{releases: [. + {status: "completed"}]}' <<< "$RELEASE" \
-  | play -X PUT -H "Content-Type: application/json" --data-binary @- "$API/edits/$EDIT/tracks/$TRACK"
-play -X POST -H "Content-Length: 0" "$API/edits/$EDIT:commit"
+  | play -X PUT -H "Content-Type: application/json" --data-binary @- "$API/edits/$EDIT/tracks/$TRACK" > /dev/null
+play -X POST -H "Content-Length: 0" "$API/edits/$EDIT:commit" > /dev/null

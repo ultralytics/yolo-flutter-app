@@ -54,8 +54,10 @@ jobs:
           changes = re.search(rf"^## {re.escape(version)}\n(.*?)(?=^## |\Z)", changelog, re.M | re.S).group(1)
           prompt = (
               "Write the Google Play 'What's new' text for the Ultralytics YOLO Android app from this changelog. "
-              "Write for people who use the app: 1 to 4 plain-language lines starting with '- ', under 400 characters in "
-              "total. No Markdown, emoji, headings, links, or code names. Leave out iOS, developer API, and build changes. "
+              "Write for people who use the app and know nothing about software: 1 to 4 lines starting with '- ', under 400 "
+              "characters in total, each saying what they will notice. No technical terms (INT8, GPU, NPU, API), Markdown, "
+              "emoji, headings, or links. Call it 'the app', never 'example app'. Leave out iOS, developer, build, and store "
+              "changes. "
               "State only what the changelog says. If nothing affects app users, reply '- Bug fixes and performance "
               "improvements.' Reply with the text only."
           )
