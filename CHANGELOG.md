@@ -2,6 +2,8 @@
 
 - **Performance**: Run INT8 models on the CPU instead of the GPU on Tensor G5 (Pixel 10), where the CPU is faster:
   YOLO26n detect drops from 50 to 30 ms per image and classify from 19 to 3 ms. Float models still use the GPU.
+- **Performance**: Example app: cut the Snapdragon Play Store download from 105 to 80 MB by delivering only the NPU files
+  each phone needs.
 
 ## 0.9.7
 
