@@ -2,7 +2,7 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
 #
-# Publish the current example app version to Google Play. Used by .github/workflows/play-store.yml.
+# Publish the current example app version to Google Play. Used by .github/workflows/publish-on-tag.yml.
 #   internal:   upload the bundle and notes built by build_play_store_assets.sh to internal testing
 #   production: promote that internal testing release, with its notes, to production
 
